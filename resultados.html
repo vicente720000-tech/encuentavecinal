@@ -103,18 +103,17 @@ const pct = (n, t) => t ? (100 * n / t).toFixed(1) + "%" : "0%";
 
 function ejemplo() {
   const c = (id, titulo, ops, conteos) => ({ id, titulo, ops, conteos });
-  const brm = ["Bueno", "Regular", "Malo"];
   return { ok: true, total: 40, actualizado: new Date().toISOString(), campos: [
     c("conoce", "¿Conoce al comisionado?", ["Sí", "No", "Solo de vista"], [22, 6, 12]),
     Object.assign(c("desempeno", "Desempeño general (1 a 5)", ["1", "2", "3", "4", "5"], [5, 9, 12, 10, 4]), { promedio: 2.975 }),
-    c("ruido", "Horarios de música y ruido", brm, [8, 17, 15]),
+    c("atencion", "¿Atendió quejas o sugerencias?", ["Sí", "A veces", "No", "No hubo acercamiento"], [6, 11, 15, 8]),
     c("continuidad", "¿Debe continuar en el cargo?", ["Sí, que continúe", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"], [14, 20, 6]),
     c("firma", "¿Quiere que le contacten para firmar la destitución?", ["Sí", "No"], [12, 8]),
     { id: "prioridad_otro", titulo: "Otro aspecto (texto)", textos: [{ texto: "Estacionamiento", n: 2 }] },
     { id: "calle", titulo: "Calle", textos: [{ texto: "Calle Uno", n: 18 }, { texto: "Calle Dos", n: 14 }, { texto: "Calle Tres", n: 8 }] }
   ], respuestas: [
-    { fecha: "2026-12-26T18:05:00Z", conoce: "Sí", desempeno: "3", ruido: "Regular", continuidad: "Sí, que continúe", prioridad_otro: "", calle: "Calle Uno" },
-    { fecha: "2026-12-27T01:40:00Z", conoce: "Solo de vista", desempeno: "2", ruido: "Malo", continuidad: "No, prefiero que se elija a una nueva persona o comité", firma: "Sí", prioridad_otro: "Estacionamiento", calle: "Calle Tres" }
+    { fecha: "2026-12-26T18:05:00Z", conoce: "Sí", desempeno: "3", atencion: "A veces", continuidad: "Sí, que continúe", prioridad_otro: "", calle: "Calle Uno" },
+    { fecha: "2026-12-27T01:40:00Z", conoce: "Solo de vista", desempeno: "2", atencion: "No", continuidad: "No, prefiero que se elija a una nueva persona o comité", firma: "Sí", prioridad_otro: "Estacionamiento", calle: "Calle Tres" }
   ]};
 }
 

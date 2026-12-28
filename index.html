@@ -24,8 +24,7 @@ legend,.etiqueta{display:block;font-weight:650;padding:0;margin-bottom:10px}
 .op:has(input:checked){border-color:var(--acento);background:var(--acento-claro)}
 .op:has(input:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
 .escala{grid-template-columns:repeat(5,1fr)}
-.tres{grid-template-columns:repeat(3,1fr)}
-.escala .op,.tres .op{flex-direction:column;justify-content:center;gap:6px;padding:10px 4px;text-align:center}
+.escala .op{flex-direction:column;justify-content:center;gap:6px;padding:10px 4px;text-align:center}
 .extremos{display:flex;justify-content:space-between;color:var(--suave);font-size:.9rem;margin-top:6px}
 input[type=text]{width:100%;min-height:50px;padding:10px 14px;font:inherit;color:inherit;background:var(--papel);border:1.5px solid var(--linea);border-radius:10px}
 input[type=text]:focus-visible,button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
@@ -69,7 +68,6 @@ button.sec{background:transparent;color:var(--acento)}
 <script src="config.js"></script>
 <script>
 
-const BRM = ["Bueno", "Regular", "Malo"];
 const SECCIONES = [
   { titulo: "Identificación y percepción general", preguntas: [
     { id: "conoce", texto: "¿Conoce al actual comisionado de la feria de la colonia?", ops: ["Sí", "No", "Solo de vista"] },
@@ -79,10 +77,7 @@ const SECCIONES = [
     { id: "informo", texto: "¿Considera que el comisionado informó con claridad cómo se administró el dinero recaudado (permisos, puestos, cooperación)?", ops: ["Sí", "Parcialmente", "No"] },
     { id: "comprobantes", texto: "¿Se presentaron comprobantes o un corte de caja al finalizar la feria?", ops: ["Sí", "No", "No estoy enterado/a"] }
   ]},
-  { titulo: "Organización y convivencia vecinal", nota: "¿Cómo califica los siguientes aspectos en la última feria?", preguntas: [
-    { id: "ruido", texto: "Respeto a los horarios de música y ruido", ops: BRM, clase: "tres" },
-    { id: "seguridad", texto: "Seguridad y vigilancia", ops: BRM, clase: "tres" },
-    { id: "acceso", texto: "Acceso a calles, banquetas y cocheras para los vecinos", ops: BRM, clase: "tres" },
+  { titulo: "Organización y convivencia vecinal", preguntas: [
     { id: "atencion", texto: "¿El comisionado atendió de manera respetuosa y oportuna las quejas o sugerencias de los vecinos?", ops: ["Sí", "A veces", "No", "No hubo acercamiento"] }
   ]},
   { titulo: "Decisión y propuestas", preguntas: [

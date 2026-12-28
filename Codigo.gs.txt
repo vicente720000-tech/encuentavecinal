@@ -17,15 +17,11 @@
 const CLAVE_TEMPORAL = "123456789";
 const CORREO_RECUPERACION = "";
 const ARCHIVO = "respuestas-encuesta-feria.json";
-const BRM = ["Bueno", "Regular", "Malo"];
 const CAMPOS = [
   { id: "conoce", titulo: "¿Conoce al comisionado?", ops: ["Sí", "No", "Solo de vista"] },
   { id: "desempeno", titulo: "Desempeño general (1 a 5)", ops: ["1", "2", "3", "4", "5"] },
   { id: "informo", titulo: "¿Informó con claridad el uso del dinero?", ops: ["Sí", "Parcialmente", "No"] },
   { id: "comprobantes", titulo: "¿Se presentaron comprobantes o corte de caja?", ops: ["Sí", "No", "No estoy enterado/a"] },
-  { id: "ruido", titulo: "Horarios de música y ruido", ops: BRM },
-  { id: "seguridad", titulo: "Seguridad y vigilancia", ops: BRM },
-  { id: "acceso", titulo: "Acceso a calles, banquetas y cocheras", ops: BRM },
   { id: "atencion", titulo: "¿Atendió quejas o sugerencias?", ops: ["Sí", "A veces", "No", "No hubo acercamiento"] },
   { id: "continuidad", titulo: "¿Debe continuar en el cargo?", ops: ["Sí, que continúe", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"] },
   { id: "firma", titulo: "¿Quiere que le contacten para firmar la destitución?", ops: ["Sí", "No"], si: ["continuidad", "No, prefiero que se elija a una nueva persona o comité"] },
