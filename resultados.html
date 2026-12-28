@@ -37,7 +37,12 @@ dd{margin:0;overflow-wrap:anywhere}
 button{font:inherit;font-weight:650;min-height:50px;padding:10px 22px;border-radius:10px;border:1.5px solid var(--acento);background:var(--acento);color:#fff;cursor:pointer}
 button.sec{background:transparent;color:var(--acento)}
 button:disabled{opacity:.6;cursor:wait}
-button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+input[type=password],input[type=text]{width:100%;min-height:50px;padding:10px 14px;font:inherit;color:inherit;background:var(--papel);border:1.5px solid var(--linea);border-radius:10px}
+label{display:block;font-weight:650;margin:20px 0 8px}
+#acceso button,#cambio button{margin-top:14px}
+button.liga{border:0;background:none;color:var(--acento);min-height:44px;padding:0;text-decoration:underline;font-weight:400}
+#ok{background:#e3f4e8;color:#14532d;padding:12px 14px;border-radius:10px;margin:16px 0}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
 #aviso{background:#fff3cd;color:#4d3800;padding:12px 14px;border-radius:10px;margin:16px 0}
 [hidden]{display:none!important}
 </style>
@@ -46,12 +51,33 @@ button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
 <main>
 <div id="informe">
   <h1>Resultados de la encuesta vecinal sobre la feria</h1>
-  <p class="nota" id="estado">Cargando resultados…</p>
+  <p class="nota" id="estado"></p>
   <div id="aviso" role="alert" hidden></div>
+  <div id="ok" role="status" hidden></div>
   <div id="datos"></div>
 </div>
+<form id="acceso" hidden>
+  <p>Solo el personal autorizado puede consultar las respuestas.</p>
+  <label for="clave">Contraseña</label>
+  <input type="password" id="clave" autocomplete="current-password" required>
+  <button id="entrar" type="submit">Entrar</button>
+  <p><button class="liga" id="irCambio" type="button">Cambiar contraseña</button></p>
+</form>
+<form id="cambio" hidden>
+  <h2 class="grande" style="margin-top:8px">Cambiar contraseña</h2>
+  <p>Enviaremos un código de 6 dígitos al correo de recuperación registrado. Es válido 15 minutos.</p>
+  <button id="pedir" class="sec" type="button">Enviar código al correo</button>
+  <label for="codigo">Código recibido</label>
+  <input type="text" id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+  <label for="nueva">Contraseña nueva (mínimo 8 caracteres)</label>
+  <input type="password" id="nueva" autocomplete="new-password" minlength="8" required>
+  <label for="nueva2">Repita la contraseña nueva</label>
+  <input type="password" id="nueva2" autocomplete="new-password" minlength="8" required>
+  <button id="guardar" type="submit">Guardar contraseña nueva</button>
+  <p><button class="liga" id="volver" type="button">Volver a iniciar sesión</button></p>
+</form>
 <div class="acciones">
-  <button id="actualizar" type="button">Actualizar</button>
+  <button id="actualizar" type="button" hidden>Actualizar</button>
   <button id="descargar" class="sec" type="button" hidden>Guardar resultados como archivo HTML</button>
   <button id="descargarJson" class="sec" type="button" hidden>Descargar respuestas en JSON</button>
 </div>
@@ -67,6 +93,7 @@ function el(tag, props = {}, ...hijos) {
   return n;
 }
 let ultimas = [];
+let clave = ""; // Solo en memoria: al cerrar o recargar la página se vuelve a pedir.
 const DEMO = new URLSearchParams(location.search).has("demo");
 const fecha = d => new Date(d).toLocaleString("es-MX", { dateStyle: "long", timeStyle: "short" });
 const pct = (n, t) => t ? (100 * n / t).toFixed(1) + "%" : "0%";
@@ -122,34 +149,100 @@ function pintar(r) {
       $("datos").append(el("details", {}, el("summary", {}, "Respuesta " + n + " ", el("span", { textContent: "· " + fecha(x.fecha) })), dl));
     });
   }
+  $("acceso").hidden = true;
+  $("actualizar").hidden = false;
   $("descargar").hidden = false;
   $("descargarJson").hidden = !resp.length;
 }
 
-function avisar(texto) {
-  $("aviso").textContent = texto;
-  $("aviso").hidden = !texto;
+function avisar(texto, bien) {
+  $("aviso").textContent = bien ? "" : texto;
+  $("aviso").hidden = bien || !texto;
+  $("ok").textContent = bien ? texto : "";
+  $("ok").hidden = !bien;
+}
+// La contraseña y los códigos viajan en el cuerpo de la petición, nunca en la dirección.
+async function pedir(datos) {
+  return (await fetch(URL_RESPUESTAS, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(datos)
+  })).json();
 }
 
 async function cargar() {
   avisar("");
   if (DEMO) return pintar(ejemplo());
-  if (!URL_RESPUESTAS) {
-    $("estado").textContent = "";
+  if (!URL_RESPUESTAS)
     return avisar("La encuesta aún no está conectada al archivo de respuestas, así que todavía no hay resultados que mostrar.");
+  if (!clave) {
+    $("acceso").hidden = !$("cambio").hidden;
+    return $("clave").focus();
   }
-  $("actualizar").disabled = true;
+  $("actualizar").disabled = $("entrar").disabled = true;
   try {
-    const r = await (await fetch(URL_RESPUESTAS + "?resultados=1")).json();
-    if (!r.ok) throw new Error(r.error);
+    const r = await pedir({ accion: "resultados", clave });
+    if (!r.ok) {
+      if (!r.codigo) throw new Error(r.error);
+      clave = "";
+      $("datos").replaceChildren();
+      $("estado").textContent = "";
+      $("actualizar").hidden = $("descargar").hidden = $("descargarJson").hidden = true;
+      $("acceso").hidden = false;
+      $("clave").focus();
+      return avisar(r.error);
+    }
     pintar(r);
   } catch (err) {
     console.error(err);
-    avisar("No se pudieron cargar los resultados. Revise su conexión y presione Actualizar.");
+    avisar("No se pudieron cargar los resultados. Revise su conexión e inténtelo de nuevo.");
   } finally {
-    $("actualizar").disabled = false;
+    $("actualizar").disabled = $("entrar").disabled = false;
   }
 }
+$("acceso").addEventListener("submit", e => {
+  e.preventDefault();
+  clave = $("clave").value;
+  $("clave").value = "";
+  cargar();
+});
+
+function verCambio(si) {
+  avisar("");
+  $("cambio").hidden = !si;
+  $("acceso").hidden = si;
+  $("cambio").reset();
+}
+$("irCambio").addEventListener("click", () => verCambio(true));
+$("volver").addEventListener("click", () => verCambio(false));
+$("pedir").addEventListener("click", async () => {
+  $("pedir").disabled = true;
+  try {
+    const r = await pedir({ accion: "pedirCodigo" });
+    avisar(r.ok ? "Código enviado. Revise el correo de recuperación (también la carpeta de no deseado)." : r.error, r.ok);
+    if (r.ok) $("codigo").focus();
+  } catch (err) {
+    avisar("No se pudo pedir el código. Revise su conexión e inténtelo de nuevo.");
+  } finally {
+    $("pedir").disabled = false;
+  }
+});
+$("cambio").addEventListener("submit", async e => {
+  e.preventDefault();
+  if ($("nueva").value.length < 8) return avisar("La contraseña nueva debe tener al menos 8 caracteres.");
+  if ($("nueva").value !== $("nueva2").value) return avisar("Las dos contraseñas no coinciden.");
+  $("guardar").disabled = true;
+  try {
+    const r = await pedir({ accion: "cambiarClave", codigo: $("codigo").value.trim(), nueva: $("nueva").value });
+    if (!r.ok) return avisar(r.error);
+    verCambio(false);
+    avisar("Contraseña cambiada. Ya puede entrar con la nueva.", true);
+  } catch (err) {
+    avisar("No se pudo cambiar la contraseña. Revise su conexión e inténtelo de nuevo.");
+  } finally {
+    $("guardar").disabled = false;
+  }
+});
 
 // Guarda lo que se ve en pantalla como un archivo HTML independiente (no necesita internet para abrirse).
 $("descargar").addEventListener("click", () => {

@@ -8,7 +8,14 @@
  *  3. Implementar > Nueva implementación > Aplicación web.
  *     Ejecutar como: Yo.  Quién tiene acceso: Cualquier persona.
  *  4. Copiar la URL que termina en /exec y pegarla en config.js.
+ *
+ * Contraseña de la página de resultados: al ejecutar "preparar" queda la temporal de abajo.
+ * Se cambia desde la propia página de resultados ("Cambiar contraseña"): el script manda un
+ * código de 6 dígitos al correo de recuperación y con ese código se define la nueva.
+ * El correo se escribe abajo SOLO en la copia que se pega en Apps Script; no se publica en GitHub.
  */
+const CLAVE_TEMPORAL = "123456789";
+const CORREO_RECUPERACION = "";
 const ARCHIVO = "respuestas-encuesta-feria.json";
 const BRM = ["Bueno", "Regular", "Malo"];
 const CAMPOS = [
@@ -30,6 +37,10 @@ const CAMPOS = [
 
 // Crea el archivo JSON si no existe y muestra dónde quedó.
 function preparar() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("clave")) props.setProperty("clave", CLAVE_TEMPORAL);
+  if (CORREO_RECUPERACION) props.setProperty("correo", CORREO_RECUPERACION);
+  MailApp.getRemainingDailyQuota(); // Hace que se pida aquí el permiso para enviar el correo del código.
   Logger.log("Las respuestas se guardan en: " + archivo_().getUrl());
 }
 
@@ -58,6 +69,9 @@ function doPost(e) {
   let tomado = false;
   try {
     const d = JSON.parse(e.postData.contents);
+    if (d.accion === "resultados") return resultados_(d.clave);
+    if (d.accion === "pedirCodigo") return pedirCodigo_();
+    if (d.accion === "cambiarClave") return cambiarClave_(d.codigo, d.nueva);
     const folio = String(d.id || "");
     if (!/^[a-z0-9-]{5,40}$/.test(folio)) throw new Error("Folio no válido");
     const fila = { folio: folio, fecha: new Date().toISOString() };
@@ -90,11 +104,22 @@ function doPost(e) {
   }
 }
 
-// Sin parámetros confirma que funciona; con ?resultados=1 devuelve conteos y respuestas para resultados.html.
-function doGet(e) {
-  if (!e || !e.parameter || e.parameter.resultados !== "1")
-    return json_({ ok: true, mensaje: "La encuesta está lista para recibir respuestas." });
+function doGet() {
+  return json_({ ok: true, mensaje: "La encuesta está lista para recibir respuestas." });
+}
+
+// Devuelve conteos y respuestas solo a quien manda la contraseña correcta.
+// Tras 10 intentos fallidos se bloquea el acceso durante 10 minutos.
+function resultados_(clave) {
   try {
+    const cache = CacheService.getScriptCache();
+    const fallos = Number(cache.get("fallos") || 0);
+    if (fallos >= 10) return json_({ ok: false, codigo: "bloqueado", error: "Demasiados intentos. Espere 10 minutos." });
+    const buena = PropertiesService.getScriptProperties().getProperty("clave") || CLAVE_TEMPORAL;
+    if (String(clave || "") !== buena) {
+      cache.put("fallos", String(fallos + 1), 600);
+      return json_({ ok: false, codigo: "clave", error: "Contraseña incorrecta." });
+    }
     const lista = leer_(archivo_());
     const campos = CAMPOS.map(c => {
       const vals = lista.map(r => String(r[c.id] || "").trim()).filter(v => v);
@@ -121,6 +146,48 @@ function doGet(e) {
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
   }
+}
+
+// Manda un código de un solo uso (válido 15 minutos) al correo de recuperación.
+// La respuesta nunca revela el correo. Solo se envía un código cada 2 minutos.
+function pedirCodigo_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    if (cache.get("codigoReciente")) return json_({ ok: false, error: "Ya se envió un código hace un momento. Espere 2 minutos para pedir otro." });
+    const correo = PropertiesService.getScriptProperties().getProperty("correo") || CORREO_RECUPERACION;
+    if (!correo) return json_({ ok: false, error: "No hay un correo de recuperación configurado." });
+    const codigo = ("00000" + (parseInt(Utilities.getUuid().replace(/-/g, "").slice(0, 8), 16) % 1000000)).slice(-6);
+    cache.put("codigo", codigo, 900);
+    cache.put("codigoReciente", "1", 120);
+    cache.remove("fallosCodigo");
+    MailApp.sendEmail(correo, "Código para cambiar la contraseña de la encuesta vecinal",
+      "Su código es: " + codigo + "\n\nEs válido durante 15 minutos. Si usted no lo pidió, ignore este mensaje; la contraseña no cambia.");
+    return json_({ ok: true });
+  } catch (err) {
+    return json_({ ok: false, error: "No se pudo enviar el código. Inténtelo más tarde." });
+  }
+}
+
+function cambiarClave_(codigo, nueva) {
+  const cache = CacheService.getScriptCache();
+  const bueno = cache.get("codigo");
+  if (!bueno) return json_({ ok: false, error: "El código venció o no se ha pedido. Solicite uno nuevo." });
+  if (String(codigo || "").trim() !== bueno) {
+    const fallos = Number(cache.get("fallosCodigo") || 0) + 1;
+    if (fallos >= 5) {
+      cache.remove("codigo");
+      return json_({ ok: false, error: "Demasiados intentos. Solicite un código nuevo." });
+    }
+    cache.put("fallosCodigo", String(fallos), 900);
+    return json_({ ok: false, error: "Código incorrecto." });
+  }
+  nueva = String(nueva || "");
+  if (nueva.length < 8 || nueva.length > 100) return json_({ ok: false, error: "La contraseña nueva debe tener al menos 8 caracteres." });
+  if (nueva === CLAVE_TEMPORAL) return json_({ ok: false, error: "Elija una contraseña distinta a la temporal." });
+  PropertiesService.getScriptProperties().setProperty("clave", nueva);
+  cache.remove("codigo");
+  cache.remove("fallos");
+  return json_({ ok: true });
 }
 
 function json_(o) {
