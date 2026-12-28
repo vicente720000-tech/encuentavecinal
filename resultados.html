@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resultados de la encuesta vecinal sobre la feria</title>
+<title>Resultados: Encuesta vecinal sobre el comisionado de la colonia La Habana</title>
 <meta name="description" content="Resultados acumulados de la encuesta vecinal sobre la gestión del comisionado de la feria.">
 <style>
 :root{--fondo:#fbf7f0;--papel:#fff;--tinta:#2a2033;--suave:#665b70;--linea:#d9cfdd;--acento:#8a1c5b;--acento-claro:#f9eaf2;--error:#a32115}
@@ -36,6 +36,8 @@ dd{margin:0;overflow-wrap:anywhere}
 .acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 button{font:inherit;font-weight:650;min-height:50px;padding:10px 22px;border-radius:10px;border:1.5px solid var(--acento);background:var(--acento);color:#fff;cursor:pointer}
 button.sec{background:transparent;color:var(--acento)}
+button.peligro{background:transparent;color:var(--error);border-color:var(--error)}
+details button{margin:0 16px 16px;min-height:44px;padding:8px 16px}
 button:disabled{opacity:.6;cursor:wait}
 input[type=password],input[type=text]{width:100%;min-height:50px;padding:10px 14px;font:inherit;color:inherit;background:var(--papel);border:1.5px solid var(--linea);border-radius:10px}
 label{display:block;font-weight:650;margin:20px 0 8px}
@@ -50,7 +52,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--acento);outline
 <body>
 <main>
 <div id="informe">
-  <h1>Resultados de la encuesta vecinal sobre la feria</h1>
+  <h1>Resultados de la encuesta vecinal sobre el comisionado de la colonia La Habana</h1>
   <p class="nota" id="estado"></p>
   <div id="aviso" role="alert" hidden></div>
   <div id="ok" role="status" hidden></div>
@@ -80,6 +82,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--acento);outline
   <button id="actualizar" type="button" hidden>Actualizar</button>
   <button id="descargar" class="sec" type="button" hidden>Guardar resultados como archivo HTML</button>
   <button id="descargarJson" class="sec" type="button" hidden>Descargar respuestas en JSON</button>
+  <button id="borrarTodo" class="peligro" type="button" hidden>Eliminar todas las respuestas</button>
 </div>
 <p class="nota" style="margin-top:24px"><a href="./">Ir a la encuesta</a></p>
 </main>
@@ -104,13 +107,14 @@ function ejemplo() {
   return { ok: true, total: 40, actualizado: new Date().toISOString(), campos: [
     c("conoce", "¿Conoce al comisionado?", ["Sí", "No", "Solo de vista"], [22, 6, 12]),
     Object.assign(c("desempeno", "Desempeño general (1 a 5)", ["1", "2", "3", "4", "5"], [5, 9, 12, 10, 4]), { promedio: 2.975 }),
-    c("limpieza", "Limpieza y manejo de basura", brm, [8, 17, 15]),
-    c("continuidad", "¿Debe continuar en el cargo?", ["Sí, que continúe", "Sí, pero con condiciones o cambios específicos", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"], [9, 13, 14, 4]),
+    c("ruido", "Horarios de música y ruido", brm, [8, 17, 15]),
+    c("continuidad", "¿Debe continuar en el cargo?", ["Sí, que continúe", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"], [14, 20, 6]),
+    c("firma", "¿Quiere que le contacten para firmar la destitución?", ["Sí", "No"], [12, 8]),
     { id: "prioridad_otro", titulo: "Otro aspecto (texto)", textos: [{ texto: "Estacionamiento", n: 2 }] },
-    { id: "calle", titulo: "Calle o manzana", textos: [{ texto: "Calle Uno", n: 18 }, { texto: "Calle Dos", n: 14 }, { texto: "Manzana 3", n: 8 }] }
+    { id: "calle", titulo: "Calle", textos: [{ texto: "Calle Uno", n: 18 }, { texto: "Calle Dos", n: 14 }, { texto: "Calle Tres", n: 8 }] }
   ], respuestas: [
-    { fecha: "2026-12-26T18:05:00Z", conoce: "Sí", desempeno: "3", limpieza: "Regular", continuidad: "Sí, pero con condiciones o cambios específicos", prioridad_otro: "", calle: "Calle Uno" },
-    { fecha: "2026-12-27T01:40:00Z", conoce: "Solo de vista", desempeno: "2", limpieza: "Malo", continuidad: "No, prefiero que se elija a una nueva persona o comité", prioridad_otro: "Estacionamiento", calle: "Manzana 3" }
+    { fecha: "2026-12-26T18:05:00Z", conoce: "Sí", desempeno: "3", ruido: "Regular", continuidad: "Sí, que continúe", prioridad_otro: "", calle: "Calle Uno" },
+    { fecha: "2026-12-27T01:40:00Z", conoce: "Solo de vista", desempeno: "2", ruido: "Malo", continuidad: "No, prefiero que se elija a una nueva persona o comité", firma: "Sí", prioridad_otro: "Estacionamiento", calle: "Calle Tres" }
   ]};
 }
 
@@ -146,13 +150,16 @@ function pintar(r) {
     resp.map((x, i) => [x, i + 1]).reverse().forEach(([x, n]) => {
       const dl = el("dl");
       for (const c of r.campos) if (x[c.id]) dl.append(el("dt", { textContent: c.titulo }), el("dd", { textContent: x[c.id] }));
-      $("datos").append(el("details", {}, el("summary", {}, "Respuesta " + n + " ", el("span", { textContent: "· " + fecha(x.fecha) })), dl));
+      const caja = el("details", {}, el("summary", {}, "Respuesta " + n + " ", el("span", { textContent: "· " + fecha(x.fecha) })), dl);
+      if (x.folio) caja.append(el("button", { type: "button", className: "peligro", textContent: "Eliminar esta respuesta", onclick: () => eliminar(x.folio, n) }));
+      $("datos").append(caja);
     });
   }
   $("acceso").hidden = true;
   $("actualizar").hidden = false;
   $("descargar").hidden = false;
   $("descargarJson").hidden = !resp.length;
+  $("borrarTodo").hidden = DEMO || !resp.length;
 }
 
 function avisar(texto, bien) {
@@ -187,7 +194,7 @@ async function cargar() {
       clave = "";
       $("datos").replaceChildren();
       $("estado").textContent = "";
-      $("actualizar").hidden = $("descargar").hidden = $("descargarJson").hidden = true;
+      $("actualizar").hidden = $("descargar").hidden = $("descargarJson").hidden = $("borrarTodo").hidden = true;
       $("acceso").hidden = false;
       $("clave").focus();
       return avisar(r.error);
@@ -206,6 +213,22 @@ $("acceso").addEventListener("submit", e => {
   $("clave").value = "";
   cargar();
 });
+
+// Elimina una respuesta (folio) o todas (sin folio). El servidor vuelve a pedir la contraseña.
+async function eliminar(folio, n) {
+  const pregunta = folio ? "¿Eliminar la respuesta " + n + "?" : "¿Eliminar TODAS las respuestas (" + ultimas.length + ")?";
+  if (!confirm(pregunta + " Esta acción no se puede deshacer.")) return;
+  try {
+    const r = await pedir(folio ? { accion: "eliminar", clave, folio } : { accion: "eliminarTodo", clave });
+    if (!r.ok) return avisar(r.error);
+    await cargar();
+    avisar(r.eliminadas === 1 ? "Se eliminó 1 respuesta." : "Se eliminaron " + r.eliminadas + " respuestas.", true);
+  } catch (err) {
+    console.error(err);
+    avisar("No se pudo eliminar. Revise su conexión e inténtelo de nuevo.");
+  }
+}
+$("borrarTodo").addEventListener("click", () => eliminar(null));
 
 function verCambio(si) {
   avisar("");
@@ -246,9 +269,11 @@ $("cambio").addEventListener("submit", async e => {
 
 // Guarda lo que se ve en pantalla como un archivo HTML independiente (no necesita internet para abrirse).
 $("descargar").addEventListener("click", () => {
+  const copia = $("informe").cloneNode(true);
+  copia.querySelectorAll("button").forEach(b => b.remove());
   const html = '<!DOCTYPE html>\n<html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
     document.title + "</title><style>" + document.querySelector("style").textContent + "</style></head><body><main>" +
-    $("informe").innerHTML + "</main></body></html>";
+    copia.innerHTML + "</main></body></html>";
   bajar(html, "text/html", "resultados-encuesta-" + new Date().toLocaleDateString("sv") + ".html");
 });
 function bajar(contenido, tipo, nombre) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Encuesta vecinal sobre la feria</title>
+<title>Encuesta vecinal sobre el comisionado de la colonia La Habana</title>
 <meta name="description" content="Encuesta anónima sobre la gestión del comisionado de la feria y su continuidad.">
 <style>
 :root{--fondo:#fbf7f0;--papel:#fff;--tinta:#2a2033;--suave:#665b70;--linea:#d9cfdd;--acento:#8a1c5b;--acento-claro:#f9eaf2;--error:#a32115}
@@ -51,9 +51,9 @@ button.sec{background:transparent;color:var(--acento)}
 <div id="prueba" hidden>Modo de prueba: falta conectar el archivo de respuestas. Nada de lo que envíe se guardará.</div>
 
 <form id="encuesta" novalidate>
-  <h1>Encuesta vecinal sobre la feria</h1>
+  <h1>Encuesta vecinal sobre el comisionado de la colonia La Habana</h1>
   <p>Queremos conocer su opinión sobre la gestión del comisionado de la feria y si debe continuar en el cargo.</p>
-  <p class="nota">Es anónima: no pedimos nombre ni número de casa. Solo el personal autorizado puede consultar las respuestas. Todas las preguntas son obligatorias.</p>
+  <p class="nota">Es anónima: no pedimos nombre ni número de casa, salvo que usted pida que le contactemos. Solo el personal autorizado puede consultar las respuestas. Todas las preguntas son obligatorias.</p>
   <div id="preguntas"></div>
   <button id="enviar" type="submit">Enviar respuestas</button>
   <div id="aviso" role="alert"></div>
@@ -80,17 +80,20 @@ const SECCIONES = [
     { id: "comprobantes", texto: "¿Se presentaron comprobantes o un corte de caja al finalizar la feria?", ops: ["Sí", "No", "No estoy enterado/a"] }
   ]},
   { titulo: "Organización y convivencia vecinal", nota: "¿Cómo califica los siguientes aspectos en la última feria?", preguntas: [
-    { id: "limpieza", texto: "Limpieza y manejo de basura durante y después del evento", ops: BRM, clase: "tres" },
     { id: "ruido", texto: "Respeto a los horarios de música y ruido", ops: BRM, clase: "tres" },
     { id: "seguridad", texto: "Seguridad y vigilancia", ops: BRM, clase: "tres" },
     { id: "acceso", texto: "Acceso a calles, banquetas y cocheras para los vecinos", ops: BRM, clase: "tres" },
     { id: "atencion", texto: "¿El comisionado atendió de manera respetuosa y oportuna las quejas o sugerencias de los vecinos?", ops: ["Sí", "A veces", "No", "No hubo acercamiento"] }
   ]},
   { titulo: "Decisión y propuestas", preguntas: [
-    { id: "continuidad", texto: "¿Está de acuerdo en que el actual comisionado continúe en su cargo para la próxima edición de la feria?", ops: ["Sí, que continúe", "Sí, pero con condiciones o cambios específicos", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"] },
+    { id: "continuidad", texto: "¿Está de acuerdo en que el actual comisionado continúe en su cargo para la próxima edición de la feria?", ops: ["Sí, que continúe", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"] },
+    { id: "firma", texto: "¿Desea que se le contacte para recabar su firma para la destitución del comisionado actual?", ops: ["Sí", "No"], si: ["continuidad", "No, prefiero que se elija a una nueva persona o comité"],
+      nota: "También puede pasar al depósito de cerveza «La Oficina» para proporcionar su firma." },
+    { id: "contacto", texto: "¿Cómo le contactamos? Escriba su nombre y un teléfono o domicilio.", libre: 200, si: ["firma", "Sí"],
+      nota: "Este dato solo lo verá el personal autorizado." },
     { id: "prioridad", texto: "¿Qué aspecto considera prioritario mejorar para la próxima feria?", ops: ["Rendición de cuentas", "Menos ruido o mejores horarios", "Mayor limpieza", "Más seguridad", "Menor duración", "Otro"] },
-    { id: "prioridad_otro", texto: "¿Cuál otro aspecto?", libre: 300, soloSiOtro: true },
-    { id: "calle", texto: "¿En qué calle o manzana vive? (sin número de casa)", libre: 100 }
+    { id: "prioridad_otro", texto: "¿Cuál otro aspecto?", libre: 300, si: ["prioridad", "Otro"] },
+    { id: "calle", texto: "¿En qué calle vive? (sin número de casa)", libre: 100 }
   ]}
 ];
 const TODAS = SECCIONES.flatMap(s => s.preguntas);
@@ -111,7 +114,6 @@ for (const s of SECCIONES) {
       caja = el("fieldset", { id: "q-" + p.id },
         el("label", { className: "etiqueta", htmlFor: "t-" + p.id, textContent: p.texto }),
         el("input", { type: "text", id: "t-" + p.id, name: p.id, maxLength: p.libre, autocomplete: "off" }));
-      caja.hidden = !!p.soloSiOtro;
     } else {
       const ops = el("div", { className: "ops " + (p.clase || "") });
       for (const o of p.ops)
@@ -119,6 +121,8 @@ for (const s of SECCIONES) {
       caja = el("fieldset", { id: "q-" + p.id }, el("legend", { textContent: p.texto }), ops);
       if (p.extremos) caja.append(el("div", { className: "extremos" }, ...p.extremos.map(t => el("span", { textContent: t }))));
     }
+    if (p.nota) caja.append(el("p", { className: "nota", textContent: p.nota, style: "margin-top:8px" }));
+    caja.hidden = !!p.si;
     $("preguntas").append(caja);
   }
 }
@@ -127,8 +131,20 @@ const form = $("encuesta");
 const nuevoId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
 let idEnvio = nuevoId(); // Si se reintenta el mismo envío, no se guarda duplicado.
 
+// Lee el formulario. Una pregunta condicional (p.si) solo cuenta si su pregunta previa tiene la respuesta indicada.
+function leer() {
+  const fd = new FormData(form);
+  const d = {};
+  for (const p of TODAS) d[p.id] = p.si && d[p.si[0]] !== p.si[1] ? "" : String(fd.get(p.id) || "").trim();
+  return d;
+}
+function actualizarVisibles() {
+  const d = leer();
+  for (const p of TODAS) if (p.si) $("q-" + p.id).hidden = d[p.si[0]] !== p.si[1];
+}
+
 form.addEventListener("change", e => {
-  if (e.target.name === "prioridad") $("q-prioridad_otro").hidden = e.target.value !== "Otro";
+  actualizarVisibles();
   const f = e.target.closest("fieldset");
   if (f) f.querySelector(".falta")?.remove();
 });
@@ -144,7 +160,7 @@ function mostrarGracias(yaHabia) {
 $("otra").addEventListener("click", () => {
   form.reset();
   idEnvio = nuevoId();
-  $("q-prioridad_otro").hidden = true;
+  actualizarVisibles();
   $("gracias").hidden = true;
   form.hidden = false;
   scrollTo(0, 0);
@@ -154,12 +170,8 @@ form.addEventListener("submit", async e => {
   e.preventDefault();
   $("aviso").textContent = "";
   form.querySelectorAll(".falta").forEach(n => n.remove());
-  const fd = new FormData(form);
-  const datos = { id: idEnvio };
-  for (const p of TODAS) datos[p.id] = String(fd.get(p.id) || "").trim();
-  if (datos.prioridad !== "Otro") datos.prioridad_otro = "";
-
-  const faltan = TODAS.filter(p => !datos[p.id] && (!p.soloSiOtro || datos.prioridad === "Otro"));
+  const datos = Object.assign({ id: idEnvio }, leer());
+  const faltan = TODAS.filter(p => !datos[p.id] && (!p.si || datos[p.si[0]] === p.si[1]));
   if (faltan.length) {
     for (const p of faltan) $("q-" + p.id).append(el("p", { className: "falta", textContent: p.libre ? "Escriba su respuesta." : "Elija una opción." }));
     $("q-" + faltan[0].id).scrollIntoView({ block: "center" });

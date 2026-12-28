@@ -23,15 +23,16 @@ const CAMPOS = [
   { id: "desempeno", titulo: "Desempeño general (1 a 5)", ops: ["1", "2", "3", "4", "5"] },
   { id: "informo", titulo: "¿Informó con claridad el uso del dinero?", ops: ["Sí", "Parcialmente", "No"] },
   { id: "comprobantes", titulo: "¿Se presentaron comprobantes o corte de caja?", ops: ["Sí", "No", "No estoy enterado/a"] },
-  { id: "limpieza", titulo: "Limpieza y manejo de basura", ops: BRM },
   { id: "ruido", titulo: "Horarios de música y ruido", ops: BRM },
   { id: "seguridad", titulo: "Seguridad y vigilancia", ops: BRM },
   { id: "acceso", titulo: "Acceso a calles, banquetas y cocheras", ops: BRM },
   { id: "atencion", titulo: "¿Atendió quejas o sugerencias?", ops: ["Sí", "A veces", "No", "No hubo acercamiento"] },
-  { id: "continuidad", titulo: "¿Debe continuar en el cargo?", ops: ["Sí, que continúe", "Sí, pero con condiciones o cambios específicos", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"] },
+  { id: "continuidad", titulo: "¿Debe continuar en el cargo?", ops: ["Sí, que continúe", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"] },
+  { id: "firma", titulo: "¿Quiere que le contacten para firmar la destitución?", ops: ["Sí", "No"], si: ["continuidad", "No, prefiero que se elija a una nueva persona o comité"] },
+  { id: "contacto", titulo: "Datos de contacto para la firma", libre: 200, si: ["firma", "Sí"] },
   { id: "prioridad", titulo: "Aspecto prioritario a mejorar", ops: ["Rendición de cuentas", "Menos ruido o mejores horarios", "Mayor limpieza", "Más seguridad", "Menor duración", "Otro"] },
-  { id: "prioridad_otro", titulo: "Otro aspecto (texto)", libre: 300 },
-  { id: "calle", titulo: "Calle o manzana", libre: 100 }
+  { id: "prioridad_otro", titulo: "Otro aspecto (texto)", libre: 300, si: ["prioridad", "Otro"] },
+  { id: "calle", titulo: "Calle", libre: 100 }
 ];
 
 
@@ -70,15 +71,19 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.accion === "resultados") return resultados_(d.clave);
+    if (d.accion === "eliminar") return eliminar_(d.clave, String(d.folio || ""));
+    if (d.accion === "eliminarTodo") return eliminar_(d.clave, null);
     if (d.accion === "pedirCodigo") return pedirCodigo_();
     if (d.accion === "cambiarClave") return cambiarClave_(d.codigo, d.nueva);
     const folio = String(d.id || "");
     if (!/^[a-z0-9-]{5,40}$/.test(folio)) throw new Error("Folio no válido");
     const fila = { folio: folio, fecha: new Date().toISOString() };
     CAMPOS.forEach(c => {
-      const v = String(d[c.id] || "").trim();
+      // Una pregunta condicional (c.si) solo aplica si su pregunta previa tiene la respuesta indicada.
+      const aplica = !c.si || fila[c.si[0]] === c.si[1];
+      const v = aplica ? String(d[c.id] || "").trim() : "";
       if (!v) {
-        if (c.id !== "prioridad_otro" || d.prioridad === "Otro") throw new Error("Falta: " + c.titulo);
+        if (aplica) throw new Error("Falta: " + c.titulo);
         fila[c.id] = "";
       } else if (c.libre) {
         fila[c.id] = v.slice(0, c.libre);
@@ -108,18 +113,47 @@ function doGet() {
   return json_({ ok: true, mensaje: "La encuesta está lista para recibir respuestas." });
 }
 
-// Devuelve conteos y respuestas solo a quien manda la contraseña correcta.
+// Revisa la contraseña. Devuelve null si es correcta o la respuesta de error si no.
 // Tras 10 intentos fallidos se bloquea el acceso durante 10 minutos.
+function acceso_(clave) {
+  const cache = CacheService.getScriptCache();
+  const fallos = Number(cache.get("fallos") || 0);
+  if (fallos >= 10) return json_({ ok: false, codigo: "bloqueado", error: "Demasiados intentos. Espere 10 minutos." });
+  const buena = PropertiesService.getScriptProperties().getProperty("clave") || CLAVE_TEMPORAL;
+  if (String(clave || "") !== buena) {
+    cache.put("fallos", String(fallos + 1), 600);
+    return json_({ ok: false, codigo: "clave", error: "Contraseña incorrecta." });
+  }
+  return null;
+}
+
+// Elimina una respuesta (por folio) o todas (folio null). Exige la contraseña.
+function eliminar_(clave, folio) {
+  const candado = LockService.getScriptLock();
+  let tomado = false;
+  try {
+    const negado = acceso_(clave);
+    if (negado) return negado;
+    if (folio !== null && !folio) throw new Error("Falta indicar qué respuesta eliminar");
+    candado.waitLock(20000);
+    tomado = true;
+    const archivo = archivo_();
+    const lista = leer_(archivo);
+    const quedan = folio === null ? [] : lista.filter(r => r.folio !== folio);
+    if (quedan.length !== lista.length) archivo.setContent(JSON.stringify(quedan, null, 1));
+    return json_({ ok: true, eliminadas: lista.length - quedan.length });
+  } catch (err) {
+    return json_({ ok: false, error: String(err.message || err) });
+  } finally {
+    if (tomado) candado.releaseLock();
+  }
+}
+
+// Devuelve conteos y respuestas solo a quien manda la contraseña correcta.
 function resultados_(clave) {
   try {
-    const cache = CacheService.getScriptCache();
-    const fallos = Number(cache.get("fallos") || 0);
-    if (fallos >= 10) return json_({ ok: false, codigo: "bloqueado", error: "Demasiados intentos. Espere 10 minutos." });
-    const buena = PropertiesService.getScriptProperties().getProperty("clave") || CLAVE_TEMPORAL;
-    if (String(clave || "") !== buena) {
-      cache.put("fallos", String(fallos + 1), 600);
-      return json_({ ok: false, codigo: "clave", error: "Contraseña incorrecta." });
-    }
+    const negado = acceso_(clave);
+    if (negado) return negado;
     const lista = leer_(archivo_());
     const campos = CAMPOS.map(c => {
       const vals = lista.map(r => String(r[c.id] || "").trim()).filter(v => v);
@@ -136,9 +170,9 @@ function resultados_(clave) {
       });
       return { id: c.id, titulo: c.titulo, textos: Object.keys(grupos).map(k => grupos[k]).sort((a, b) => b.n - a.n) };
     });
-    // El folio es interno (evita duplicados) y no se publica.
+    // El folio identifica cada respuesta para poder eliminarla desde el panel.
     const respuestas = lista.map(r => {
-      const o = { fecha: r.fecha };
+      const o = { folio: r.folio, fecha: r.fecha };
       CAMPOS.forEach(c => { o[c.id] = r[c.id] || ""; });
       return o;
     });
