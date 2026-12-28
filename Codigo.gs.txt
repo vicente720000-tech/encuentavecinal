@@ -1,0 +1,133 @@
+/**
+ * Recibe las respuestas de la encuesta de la feria y las guarda en esta hoja.
+ * Pegar en: Hoja de cálculo de Google > Extensiones > Apps Script.
+ * Ejecutar una vez "prepararHoja" y después implementar como aplicación web.
+ */
+const BRM = ["Bueno", "Regular", "Malo"];
+const CAMPOS = [
+  { id: "conoce", titulo: "¿Conoce al comisionado?", ops: ["Sí", "No", "Solo de vista"] },
+  { id: "desempeno", titulo: "Desempeño general (1 a 5)", ops: ["1", "2", "3", "4", "5"], numero: true },
+  { id: "informo", titulo: "¿Informó con claridad el uso del dinero?", ops: ["Sí", "Parcialmente", "No"] },
+  { id: "comprobantes", titulo: "¿Se presentaron comprobantes o corte de caja?", ops: ["Sí", "No", "No estoy enterado/a"] },
+  { id: "limpieza", titulo: "Limpieza y manejo de basura", ops: BRM },
+  { id: "ruido", titulo: "Horarios de música y ruido", ops: BRM },
+  { id: "seguridad", titulo: "Seguridad y vigilancia", ops: BRM },
+  { id: "acceso", titulo: "Acceso a calles, banquetas y cocheras", ops: BRM },
+  { id: "atencion", titulo: "¿Atendió quejas o sugerencias?", ops: ["Sí", "A veces", "No", "No hubo acercamiento"] },
+  { id: "continuidad", titulo: "¿Debe continuar en el cargo?", ops: ["Sí, que continúe", "Sí, pero con condiciones o cambios específicos", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"] },
+  { id: "prioridad", titulo: "Aspecto prioritario a mejorar", ops: ["Rendición de cuentas", "Menos ruido o mejores horarios", "Mayor limpieza", "Más seguridad", "Menor duración", "Otro"] },
+  { id: "prioridad_otro", titulo: "Otro aspecto (texto)", libre: 300 },
+  { id: "calle", titulo: "Calle o manzana", libre: 100 }
+];
+
+function prepararHoja() {
+  const libro = SpreadsheetApp.getActiveSpreadsheet();
+  let hoja = libro.getSheetByName("Respuestas");
+  if (!hoja) {
+    hoja = libro.insertSheet("Respuestas");
+    const titulos = ["Fecha y hora"].concat(CAMPOS.map(c => c.titulo), ["Folio"]);
+    hoja.getRange(1, 1, 1, titulos.length).setValues([titulos])
+      .setFontWeight("bold").setBackground("#8a1c5b").setFontColor("#ffffff").setWrap(true);
+    hoja.setFrozenRows(1);
+    hoja.setColumnWidths(1, titulos.length, 170);
+  }
+  if (!libro.getSheetByName("Resumen")) crearResumen_(libro);
+  return hoja;
+}
+
+function crearResumen_(libro) {
+  const hoja = libro.insertSheet("Resumen");
+  const filas = [["Total de respuestas", "=COUNTA(Respuestas!A:A)-1", ""]];
+  const negritas = [1];
+  CAMPOS.forEach((c, i) => {
+    if (!c.ops) return;
+    const col = String.fromCharCode(66 + i); // La columna A es la fecha.
+    const rango = "Respuestas!" + col + ":" + col;
+    filas.push(["", "", ""]);
+    filas.push([c.titulo, "Respuestas", "Porcentaje"]);
+    negritas.push(filas.length);
+    const ini = filas.length + 1;
+    const fin = filas.length + c.ops.length;
+    c.ops.forEach(o => {
+      const n = filas.length + 1;
+      filas.push([c.numero ? Number(o) : o, "=COUNTIF(" + rango + ",A" + n + ")",
+        "=IFERROR(B" + n + "/SUM(B$" + ini + ":B$" + fin + "),0)"]);
+    });
+    if (c.numero) filas.push(["Promedio", "=IFERROR(AVERAGE(" + rango + "),\"\")", ""]);
+  });
+  hoja.getRange(1, 1, filas.length, 3).setValues(filas);
+  hoja.getRange(1, 1, filas.length, 1).setHorizontalAlignment("left");
+  hoja.getRange(1, 3, filas.length, 1).setNumberFormat("0.0%");
+  negritas.forEach(n => hoja.getRange(n, 1, 1, 3).setFontWeight("bold"));
+  hoja.setColumnWidth(1, 400);
+}
+
+function doPost(e) {
+  const candado = LockService.getScriptLock();
+  try {
+    const d = JSON.parse(e.postData.contents);
+    const folio = String(d.id || "");
+    if (!/^[a-z0-9-]{5,40}$/.test(folio)) throw new Error("Folio no válido");
+    const valores = CAMPOS.map(c => {
+      const v = String(d[c.id] || "").trim();
+      if (!v) {
+        if (c.id !== "prioridad_otro" || d.prioridad === "Otro") throw new Error("Falta: " + c.titulo);
+        return "";
+      }
+      if (c.libre) return textoSeguro_(v.slice(0, c.libre));
+      if (c.ops.indexOf(v) < 0) throw new Error("Opción no válida: " + c.titulo);
+      return c.numero ? Number(v) : v;
+    });
+    candado.waitLock(20000);
+    const hoja = prepararHoja();
+    const colFolio = CAMPOS.length + 2;
+    const repetido = hoja.getRange(1, colFolio, hoja.getLastRow(), 1).getValues().some(f => f[0] === folio);
+    if (!repetido) {
+      hoja.appendRow([new Date()].concat(valores, [folio]));
+      SpreadsheetApp.flush();
+    }
+    return json_({ ok: true });
+  } catch (err) {
+    return json_({ ok: false, error: String(err.message || err) });
+  } finally {
+    candado.releaseLock();
+  }
+}
+
+// Sin parámetros confirma que funciona; con ?resultados=1 devuelve los conteos para resultados.html.
+function doGet(e) {
+  if (!e || !e.parameter || e.parameter.resultados !== "1")
+    return json_({ ok: true, mensaje: "La encuesta está lista para recibir respuestas." });
+  try {
+    const hoja = prepararHoja();
+    const n = hoja.getLastRow() - 1;
+    const filas = n > 0 ? hoja.getRange(2, 1, n, CAMPOS.length + 1).getValues() : [];
+    const campos = CAMPOS.map((c, i) => {
+      const vals = filas.map(f => String(f[i + 1]).replace(/^'/, "").trim()).filter(v => v);
+      if (c.ops) {
+        const r = { id: c.id, titulo: c.titulo, ops: c.ops, conteos: c.ops.map(o => vals.filter(v => v === o).length) };
+        if (c.numero) r.promedio = vals.length ? vals.reduce((a, v) => a + Number(v), 0) / vals.length : null;
+        return r;
+      }
+      const grupos = {};
+      vals.forEach(v => {
+        const k = v.toLowerCase().replace(/\s+/g, " ");
+        if (!grupos[k]) grupos[k] = { texto: v, n: 0 };
+        grupos[k].n++;
+      });
+      return { id: c.id, titulo: c.titulo, textos: Object.keys(grupos).map(k => grupos[k]).sort((a, b) => b.n - a.n) };
+    });
+    return json_({ ok: true, total: filas.length, actualizado: new Date().toISOString(), campos: campos });
+  } catch (err) {
+    return json_({ ok: false, error: String(err.message || err) });
+  }
+}
+
+// El apóstrofo inicial hace que la hoja lo guarde como texto y nunca como fórmula.
+function textoSeguro_(v) {
+  return "'" + v;
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}

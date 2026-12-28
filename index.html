@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encuesta vecinal sobre la feria</title>
+<meta name="description" content="Encuesta anónima sobre la gestión del comisionado de la feria y su continuidad.">
+<style>
+:root{--fondo:#fbf7f0;--papel:#fff;--tinta:#2a2033;--suave:#665b70;--linea:#d9cfdd;--acento:#8a1c5b;--acento-claro:#f9eaf2;--error:#a32115}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.picado{display:block;width:100%;height:46px}
+main{max-width:680px;margin:0 auto;padding:24px 18px 64px}
+h1{font-size:clamp(1.8rem,7vw,2.6rem);line-height:1.1;margin:0 0 12px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.3rem;line-height:1.25;margin:44px 0 4px;color:var(--acento)}
+p{margin:0 0 12px}
+.nota{color:var(--suave);font-size:.95rem}
+fieldset{border:0;padding:0;margin:26px 0 0;min-width:0}
+legend,.etiqueta{display:block;font-weight:650;padding:0;margin-bottom:10px}
+.ops{display:grid;gap:8px}
+.op{position:relative;display:flex;align-items:center;gap:12px;min-height:50px;padding:10px 14px;background:var(--papel);border:1.5px solid var(--linea);border-radius:10px;cursor:pointer}
+.op input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--acento)}
+.op:has(input:checked){border-color:var(--acento);background:var(--acento-claro)}
+.op:has(input:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+.escala{grid-template-columns:repeat(5,1fr)}
+.tres{grid-template-columns:repeat(3,1fr)}
+.escala .op,.tres .op{flex-direction:column;justify-content:center;gap:6px;padding:10px 4px;text-align:center}
+.extremos{display:flex;justify-content:space-between;color:var(--suave);font-size:.9rem;margin-top:6px}
+input[type=text]{width:100%;min-height:50px;padding:10px 14px;font:inherit;color:inherit;background:var(--papel);border:1.5px solid var(--linea);border-radius:10px}
+input[type=text]:focus-visible,button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.falta{color:var(--error);font-weight:600;margin:8px 0 0}
+button{font:inherit;font-weight:650;min-height:54px;padding:12px 26px;border-radius:10px;border:1.5px solid var(--acento);background:var(--acento);color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+button.sec{background:transparent;color:var(--acento)}
+#enviar{width:100%;margin-top:36px}
+#aviso{margin-top:14px;color:var(--error);font-weight:600}
+#prueba{background:#fff3cd;color:#4d3800;padding:12px 14px;border-radius:10px;margin-bottom:20px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<svg class="picado" aria-hidden="true"><defs><pattern id="p" width="168" height="46" patternUnits="userSpaceOnUse">
+<path d="M0 2H168" stroke="#2a2033" stroke-width="2"/>
+<g fill-rule="evenodd"><path fill="#c2307f" d="M3 3h50v32l-8.3 8-8.4-8-8.3 8-8.4-8-8.3 8-8.3-8zM28 11l8 8-8 8-8-8zM11 14a3 3 0 1 0 .1 0zM45 14a3 3 0 1 0 .1 0z"/>
+<path fill="#e08a00" d="M59 3h50v32l-8.3 8-8.4-8-8.3 8-8.4-8-8.3 8-8.3-8zM84 11l8 8-8 8-8-8zM67 14a3 3 0 1 0 .1 0zM101 14a3 3 0 1 0 .1 0z"/>
+<path fill="#0b7f79" d="M115 3h50v32l-8.3 8-8.4-8-8.3 8-8.4-8-8.3 8-8.3-8zM140 11l8 8-8 8-8-8zM123 14a3 3 0 1 0 .1 0zM157 14a3 3 0 1 0 .1 0z"/></g>
+</pattern></defs><rect width="100%" height="46" fill="url(#p)"/></svg>
+
+<main>
+<div id="prueba" hidden>Modo de prueba: falta conectar la hoja de respuestas. Nada de lo que envíe se guardará.</div>
+
+<form id="encuesta" novalidate>
+  <h1>Encuesta vecinal sobre la feria</h1>
+  <p>Queremos conocer su opinión sobre la gestión del comisionado de la feria y si debe continuar en el cargo.</p>
+  <p class="nota">Es anónima: no pedimos nombre ni número de casa. Todas las preguntas son obligatorias.</p>
+  <div id="preguntas"></div>
+  <button id="enviar" type="submit">Enviar respuestas</button>
+  <div id="aviso" role="alert"></div>
+</form>
+
+<section id="gracias" hidden tabindex="-1">
+  <h1 id="gtitulo">Gracias por participar</h1>
+  <p id="gtexto">Sus respuestas quedaron registradas.</p>
+  <button class="sec" id="otra" type="button">Responder por otra persona</button>
+</section>
+</main>
+
+<script src="config.js"></script>
+<script>
+
+const BRM = ["Bueno", "Regular", "Malo"];
+const SECCIONES = [
+  { titulo: "Identificación y percepción general", preguntas: [
+    { id: "conoce", texto: "¿Conoce al actual comisionado de la feria de la colonia?", ops: ["Sí", "No", "Solo de vista"] },
+    { id: "desempeno", texto: "¿Cómo califica en general su desempeño durante la última edición de la feria?", ops: ["1", "2", "3", "4", "5"], clase: "escala", extremos: ["1 = Muy malo", "5 = Excelente"] }
+  ]},
+  { titulo: "Transparencia y rendición de cuentas", preguntas: [
+    { id: "informo", texto: "¿Considera que el comisionado informó con claridad cómo se administró el dinero recaudado (permisos, puestos, cooperación)?", ops: ["Sí", "Parcialmente", "No"] },
+    { id: "comprobantes", texto: "¿Se presentaron comprobantes o un corte de caja al finalizar la feria?", ops: ["Sí", "No", "No estoy enterado/a"] }
+  ]},
+  { titulo: "Organización y convivencia vecinal", nota: "¿Cómo califica los siguientes aspectos en la última feria?", preguntas: [
+    { id: "limpieza", texto: "Limpieza y manejo de basura durante y después del evento", ops: BRM, clase: "tres" },
+    { id: "ruido", texto: "Respeto a los horarios de música y ruido", ops: BRM, clase: "tres" },
+    { id: "seguridad", texto: "Seguridad y vigilancia", ops: BRM, clase: "tres" },
+    { id: "acceso", texto: "Acceso a calles, banquetas y cocheras para los vecinos", ops: BRM, clase: "tres" },
+    { id: "atencion", texto: "¿El comisionado atendió de manera respetuosa y oportuna las quejas o sugerencias de los vecinos?", ops: ["Sí", "A veces", "No", "No hubo acercamiento"] }
+  ]},
+  { titulo: "Decisión y propuestas", preguntas: [
+    { id: "continuidad", texto: "¿Está de acuerdo en que el actual comisionado continúe en su cargo para la próxima edición de la feria?", ops: ["Sí, que continúe", "Sí, pero con condiciones o cambios específicos", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"] },
+    { id: "prioridad", texto: "¿Qué aspecto considera prioritario mejorar para la próxima feria?", ops: ["Rendición de cuentas", "Menos ruido o mejores horarios", "Mayor limpieza", "Más seguridad", "Menor duración", "Otro"] },
+    { id: "prioridad_otro", texto: "¿Cuál otro aspecto?", libre: 300, soloSiOtro: true },
+    { id: "calle", texto: "¿En qué calle o manzana vive? (sin número de casa)", libre: 100 }
+  ]}
+];
+const TODAS = SECCIONES.flatMap(s => s.preguntas);
+
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...hijos) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...hijos);
+  return n;
+}
+
+for (const s of SECCIONES) {
+  $("preguntas").append(el("h2", { textContent: s.titulo }));
+  if (s.nota) $("preguntas").append(el("p", { textContent: s.nota }));
+  for (const p of s.preguntas) {
+    let caja;
+    if (p.libre) {
+      caja = el("fieldset", { id: "q-" + p.id },
+        el("label", { className: "etiqueta", htmlFor: "t-" + p.id, textContent: p.texto }),
+        el("input", { type: "text", id: "t-" + p.id, name: p.id, maxLength: p.libre, autocomplete: "off" }));
+      caja.hidden = !!p.soloSiOtro;
+    } else {
+      const ops = el("div", { className: "ops " + (p.clase || "") });
+      for (const o of p.ops)
+        ops.append(el("label", { className: "op" }, el("input", { type: "radio", name: p.id, value: o }), el("span", { textContent: o })));
+      caja = el("fieldset", { id: "q-" + p.id }, el("legend", { textContent: p.texto }), ops);
+      if (p.extremos) caja.append(el("div", { className: "extremos" }, ...p.extremos.map(t => el("span", { textContent: t }))));
+    }
+    $("preguntas").append(caja);
+  }
+}
+
+const form = $("encuesta");
+const nuevoId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+let idEnvio = nuevoId(); // Si se reintenta el mismo envío, la hoja no lo duplica.
+
+form.addEventListener("change", e => {
+  if (e.target.name === "prioridad") $("q-prioridad_otro").hidden = e.target.value !== "Otro";
+  const f = e.target.closest("fieldset");
+  if (f) f.querySelector(".falta")?.remove();
+});
+
+function mostrarGracias(yaHabia) {
+  form.hidden = true;
+  $("gracias").hidden = false;
+  $("gtitulo").textContent = yaHabia ? "Ya se respondió desde este dispositivo" : "Gracias por participar";
+  $("gtexto").textContent = yaHabia ? "Si lo comparte con alguien más, esa persona también puede contestar." : "Sus respuestas quedaron registradas.";
+  scrollTo(0, 0);
+  $("gracias").focus();
+}
+$("otra").addEventListener("click", () => {
+  form.reset();
+  idEnvio = nuevoId();
+  $("q-prioridad_otro").hidden = true;
+  $("gracias").hidden = true;
+  form.hidden = false;
+  scrollTo(0, 0);
+});
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  $("aviso").textContent = "";
+  form.querySelectorAll(".falta").forEach(n => n.remove());
+  const fd = new FormData(form);
+  const datos = { id: idEnvio };
+  for (const p of TODAS) datos[p.id] = String(fd.get(p.id) || "").trim();
+  if (datos.prioridad !== "Otro") datos.prioridad_otro = "";
+
+  const faltan = TODAS.filter(p => !datos[p.id] && (!p.soloSiOtro || datos.prioridad === "Otro"));
+  if (faltan.length) {
+    for (const p of faltan) $("q-" + p.id).append(el("p", { className: "falta", textContent: p.libre ? "Escriba su respuesta." : "Elija una opción." }));
+    $("q-" + faltan[0].id).scrollIntoView({ block: "center" });
+    $("q-" + faltan[0].id).querySelector("input").focus({ preventScroll: true });
+    return;
+  }
+  if (!URL_RESPUESTAS) {
+    $("aviso").textContent = "La encuesta aún no está conectada a la hoja de respuestas. No se guardó nada.";
+    return;
+  }
+  $("enviar").disabled = true;
+  $("enviar").textContent = "Enviando…";
+  try {
+    const r = await fetch(URL_RESPUESTAS, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(datos)
+    });
+    const res = await r.json();
+    if (!res.ok) throw new Error(res.error);
+    try { localStorage.setItem("encuesta-feria", "1"); } catch (_) {}
+    mostrarGracias(false);
+  } catch (err) {
+    console.error(err);
+    $("aviso").textContent = "No se pudo confirmar el envío. Sus respuestas siguen aquí: revise su conexión y vuelva a presionar Enviar.";
+  } finally {
+    $("enviar").disabled = false;
+    $("enviar").textContent = "Enviar respuestas";
+  }
+});
+
+$("prueba").hidden = !!URL_RESPUESTAS;
+try { if (localStorage.getItem("encuesta-feria")) mostrarGracias(true); } catch (_) {}
+</script>
+</body>
+</html>
