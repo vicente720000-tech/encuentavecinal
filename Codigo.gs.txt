@@ -1,22 +1,32 @@
 /**
- * Recibe las respuestas de la encuesta de la feria y las guarda en un archivo JSON
- * ("respuestas-encuesta-feria.json") en el Google Drive de quien instala este script.
+ * Recibe las respuestas de la encuesta vecinal y las guarda CIFRADAS en GitHub:
+ * archivo "respuestas.cifrado.json", rama "datos" del repositorio de la encuesta.
+ * Quien abra ese archivo en GitHub solo ve texto ilegible; la llave para descifrarlo
+ * vive únicamente en las propiedades privadas de este script.
  *
  * Instalación:
  *  1. Entrar a https://script.google.com > Nuevo proyecto, borrar lo que haya y pegar todo este código.
- *  2. Elegir la función "preparar" y presionar Ejecutar; aceptar los permisos que pide.
- *  3. Implementar > Nueva implementación > Aplicación web.
+ *  2. En GitHub crear un token "fine-grained" limitado al repositorio de la encuesta, con permiso
+ *     "Contents: Read and write". Pegarlo en Configuración del proyecto (engrane) >
+ *     Propiedades de la secuencia de comandos, con el nombre  github_token
+ *  3. Elegir la función "preparar" y presionar Ejecutar; aceptar los permisos que pide.
+ *  4. Implementar > Nueva implementación > Aplicación web.
  *     Ejecutar como: Yo.  Quién tiene acceso: Cualquier persona.
- *  4. Copiar la URL que termina en /exec y pegarla en config.js.
+ *  5. Copiar la URL que termina en /exec y pegarla en config.js.
+ *
+ * IMPORTANTE: la propiedad "llave" (la crea "preparar") es la única forma de descifrar las
+ * respuestas. Si se borra, las respuestas guardadas ya no se pueden leer.
  *
  * Contraseña de la página de resultados: al ejecutar "preparar" queda la temporal de abajo.
  * Se cambia desde la propia página de resultados ("Cambiar contraseña"): el script manda un
  * código de 6 dígitos al correo de recuperación y con ese código se define la nueva.
  * El correo se escribe abajo SOLO en la copia que se pega en Apps Script; no se publica en GitHub.
  */
+const REPO = "vicente720000-tech/encuentavecinal";
+const RAMA = "datos"; // Rama aparte: guardar respuestas no reconstruye el sitio.
+const RUTA = "respuestas.cifrado.json";
 const CLAVE_TEMPORAL = "123456789";
 const CORREO_RECUPERACION = "";
-const ARCHIVO = "respuestas-encuesta-feria.json";
 const CAMPOS = [
   { id: "conoce", titulo: "¿Conoce al comisionado?", ops: ["Sí", "No", "Solo de vista"] },
   { id: "desempeno", titulo: "Desempeño general (1 a 5)", ops: ["1", "2", "3", "4", "5"] },
@@ -32,33 +42,115 @@ const CAMPOS = [
 ];
 
 
-// Crea el archivo JSON si no existe y muestra dónde quedó.
+// Deja todo listo: contraseña, llave de cifrado, rama y archivo en GitHub.
 function preparar() {
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty("clave")) props.setProperty("clave", CLAVE_TEMPORAL);
   if (CORREO_RECUPERACION) props.setProperty("correo", CORREO_RECUPERACION);
+  if (!props.getProperty("llave")) props.setProperty("llave", Utilities.base64Encode(azar_(32)));
   MailApp.getRemainingDailyQuota(); // Hace que se pida aquí el permiso para enviar el correo del código.
-  Logger.log("Las respuestas se guardan en: " + archivo_().getUrl());
+  crearRama_();
+  const a = abrir_();
+  if (!a.sha) guardar_([], null);
+  Logger.log("Listo. Respuestas guardadas: " + a.lista.length + ". Archivo: https://github.com/" + REPO + "/blob/" + RAMA + "/" + RUTA);
 }
 
-function archivo_() {
-  const props = PropertiesService.getScriptProperties();
-  const id = props.getProperty("archivo");
-  if (id) {
-    try {
-      const f = DriveApp.getFileById(id);
-      if (!f.isTrashed()) return f;
-    } catch (_) {}
+// ---------- GitHub ----------
+function gh_(metodo, ruta, cuerpo) {
+  const token = PropertiesService.getScriptProperties().getProperty("github_token");
+  if (!token) throw new Error("Falta la propiedad github_token");
+  const op = { method: metodo, muteHttpExceptions: true,
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } };
+  if (cuerpo) {
+    op.contentType = "application/json";
+    op.payload = JSON.stringify(cuerpo);
   }
-  const nuevo = DriveApp.createFile(ARCHIVO, "[]", "application/json");
-  props.setProperty("archivo", nuevo.getId());
-  return nuevo;
+  const r = UrlFetchApp.fetch("https://api.github.com/repos/" + REPO + ruta, op);
+  const texto = r.getContentText();
+  return { codigo: r.getResponseCode(), datos: texto ? JSON.parse(texto) : null };
 }
 
-function leer_(archivo) {
-  const lista = JSON.parse(archivo.getBlob().getDataAsString("UTF-8") || "[]");
+function crearRama_() {
+  if (gh_("get", "/git/ref/heads/" + RAMA).codigo === 200) return;
+  const main = gh_("get", "/git/ref/heads/main");
+  if (main.codigo !== 200) throw new Error("GitHub no permitió leer el repositorio (" + main.codigo + "). Revise el token.");
+  const r = gh_("post", "/git/refs", { ref: "refs/heads/" + RAMA, sha: main.datos.object.sha });
+  if (r.codigo !== 201) throw new Error("GitHub no permitió crear la rama de datos (" + r.codigo + "). Revise los permisos del token.");
+}
+
+// Devuelve { lista, sha }: las respuestas ya descifradas y la versión del archivo en GitHub.
+function abrir_() {
+  const r = gh_("get", "/contents/" + RUTA + "?ref=" + RAMA);
+  if (r.codigo === 404) return { lista: [], sha: null };
+  if (r.codigo !== 200) throw new Error("GitHub respondió " + r.codigo + " al leer las respuestas");
+  if (!r.datos.content) throw new Error("El archivo de respuestas es demasiado grande para leerse");
+  const sobre = Utilities.newBlob(Utilities.base64Decode(r.datos.content.replace(/\s/g, ""))).getDataAsString();
+  const lista = JSON.parse(descifrar_(sobre));
   if (!Array.isArray(lista)) throw new Error("El archivo de respuestas está dañado");
-  return lista;
+  return { lista: lista, sha: r.datos.sha };
+}
+
+function guardar_(lista, sha) {
+  const cuerpo = { message: "Actualizar respuestas", branch: RAMA,
+    content: Utilities.base64Encode(cifrar_(JSON.stringify(lista))),
+    // Correo privado de GitHub, para que el historial no muestre el correo personal.
+    committer: { name: "Encuesta vecinal", email: REPO.split("/")[0] + "@users.noreply.github.com" } };
+  if (sha) cuerpo.sha = sha;
+  let r = gh_("put", "/contents/" + RUTA, cuerpo);
+  if (r.codigo === 404) {
+    crearRama_();
+    r = gh_("put", "/contents/" + RUTA, cuerpo);
+  }
+  if (r.codigo !== 200 && r.codigo !== 201) throw new Error("GitHub respondió " + r.codigo + " al guardar las respuestas");
+}
+
+// ---------- Cifrado ----------
+// Se comprime, se cifra con un flujo HMAC-SHA256 en modo contador (vector inicial aleatorio en
+// cada guardado) y se firma con HMAC-SHA256, de modo que cualquier alteración se detecta.
+function s8_(x) { return (x & 255) << 24 >> 24; } // Byte con signo, como los usa Apps Script.
+function hmac_(valor, llave) { return Utilities.computeHmacSha256Signature(valor, llave); }
+function bytes_(texto) { return Utilities.newBlob(texto).getBytes(); }
+
+function azar_(n) {
+  let b = [];
+  while (b.length < n)
+    b = b.concat(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+      Utilities.getUuid() + Utilities.getUuid() + Date.now() + Math.random()));
+  return b.slice(0, n);
+}
+
+function llaves_() {
+  const b64 = PropertiesService.getScriptProperties().getProperty("llave");
+  if (!b64) throw new Error("Falta la llave de cifrado. Ejecute la función preparar.");
+  const k = Utilities.base64Decode(b64);
+  return { cifra: hmac_(bytes_("cifrado"), k), firma: hmac_(bytes_("firma"), k) };
+}
+
+function flujo_(datos, llave, iv) {
+  const sal = new Array(datos.length);
+  for (let i = 0, n = 0; i < datos.length; n++) {
+    const bloque = hmac_(iv.concat([s8_(n >>> 24), s8_(n >>> 16), s8_(n >>> 8), s8_(n)]), llave);
+    for (let j = 0; j < bloque.length && i < datos.length; j++, i++) sal[i] = s8_(datos[i] ^ bloque[j]);
+  }
+  return sal;
+}
+
+function cifrar_(texto) {
+  const k = llaves_();
+  const iv = azar_(16);
+  const cifrado = flujo_(Utilities.gzip(Utilities.newBlob(texto)).getBytes(), k.cifra, iv);
+  return JSON.stringify({ v: 1, iv: Utilities.base64Encode(iv), datos: Utilities.base64Encode(cifrado),
+    firma: Utilities.base64Encode(hmac_(iv.concat(cifrado), k.firma)) });
+}
+
+function descifrar_(sobre) {
+  const k = llaves_();
+  const o = JSON.parse(sobre);
+  const iv = Utilities.base64Decode(o.iv);
+  const cifrado = Utilities.base64Decode(o.datos);
+  if (o.v !== 1 || Utilities.base64Encode(hmac_(iv.concat(cifrado), k.firma)) !== o.firma)
+    throw new Error("El archivo de respuestas fue alterado o la llave no corresponde");
+  return Utilities.ungzip(Utilities.newBlob(flujo_(cifrado, k.cifra, iv), "application/x-gzip")).getDataAsString();
 }
 
 function doPost(e) {
@@ -90,12 +182,11 @@ function doPost(e) {
     });
     candado.waitLock(20000);
     tomado = true;
-    const archivo = archivo_();
-    const lista = leer_(archivo);
+    const a = abrir_();
     // Si el mismo envío llega dos veces (reintento), no se duplica.
-    if (!lista.some(r => r.folio === folio)) {
-      lista.push(fila);
-      archivo.setContent(JSON.stringify(lista, null, 1));
+    if (!a.lista.some(r => r.folio === folio)) {
+      a.lista.push(fila);
+      guardar_(a.lista, a.sha);
     }
     return json_({ ok: true });
   } catch (err) {
@@ -133,10 +224,10 @@ function eliminar_(clave, folio) {
     if (folio !== null && !folio) throw new Error("Falta indicar qué respuesta eliminar");
     candado.waitLock(20000);
     tomado = true;
-    const archivo = archivo_();
-    const lista = leer_(archivo);
+    const a = abrir_();
+    const lista = a.lista;
     const quedan = folio === null ? [] : lista.filter(r => r.folio !== folio);
-    if (quedan.length !== lista.length) archivo.setContent(JSON.stringify(quedan, null, 1));
+    if (quedan.length !== lista.length) guardar_(quedan, a.sha);
     return json_({ ok: true, eliminadas: lista.length - quedan.length });
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
@@ -150,7 +241,7 @@ function resultados_(clave) {
   try {
     const negado = acceso_(clave);
     if (negado) return negado;
-    const lista = leer_(archivo_());
+    const lista = abrir_().lista;
     const campos = CAMPOS.map(c => {
       const vals = lista.map(r => String(r[c.id] || "").trim()).filter(v => v);
       if (c.ops) {
