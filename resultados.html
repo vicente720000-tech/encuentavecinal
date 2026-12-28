@@ -25,6 +25,14 @@ a{color:var(--acento)}
 .promedio{margin:12px 0 0;font-weight:650}
 ul{margin:0;padding-left:20px}
 li{margin-top:6px;overflow-wrap:anywhere}
+h2.grande{font-size:1.3rem;color:var(--acento);margin:44px 0 4px}
+details{background:var(--papel);border:1.5px solid var(--linea);border-radius:10px;margin-top:8px}
+summary{padding:12px 16px;cursor:pointer;font-weight:650}
+summary span{font-weight:400;color:var(--suave)}
+summary:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+dl{margin:0;padding:0 16px 14px}
+dt{color:var(--suave);font-size:.9rem;margin-top:10px}
+dd{margin:0;overflow-wrap:anywhere}
 .acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 button{font:inherit;font-weight:650;min-height:50px;padding:10px 22px;border-radius:10px;border:1.5px solid var(--acento);background:var(--acento);color:#fff;cursor:pointer}
 button.sec{background:transparent;color:var(--acento)}
@@ -45,6 +53,7 @@ button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
 <div class="acciones">
   <button id="actualizar" type="button">Actualizar</button>
   <button id="descargar" class="sec" type="button" hidden>Guardar resultados como archivo HTML</button>
+  <button id="descargarJson" class="sec" type="button" hidden>Descargar respuestas en JSON</button>
 </div>
 <p class="nota" style="margin-top:24px"><a href="./">Ir a la encuesta</a></p>
 </main>
@@ -57,6 +66,7 @@ function el(tag, props = {}, ...hijos) {
   n.append(...hijos);
   return n;
 }
+let ultimas = [];
 const DEMO = new URLSearchParams(location.search).has("demo");
 const fecha = d => new Date(d).toLocaleString("es-MX", { dateStyle: "long", timeStyle: "short" });
 const pct = (n, t) => t ? (100 * n / t).toFixed(1) + "%" : "0%";
@@ -71,6 +81,9 @@ function ejemplo() {
     c("continuidad", "¿Debe continuar en el cargo?", ["Sí, que continúe", "Sí, pero con condiciones o cambios específicos", "No, prefiero que se elija a una nueva persona o comité", "No estoy seguro/a o me es indiferente"], [9, 13, 14, 4]),
     { id: "prioridad_otro", titulo: "Otro aspecto (texto)", textos: [{ texto: "Estacionamiento", n: 2 }] },
     { id: "calle", titulo: "Calle o manzana", textos: [{ texto: "Calle Uno", n: 18 }, { texto: "Calle Dos", n: 14 }, { texto: "Manzana 3", n: 8 }] }
+  ], respuestas: [
+    { fecha: "2026-12-26T18:05:00Z", conoce: "Sí", desempeno: "3", limpieza: "Regular", continuidad: "Sí, pero con condiciones o cambios específicos", prioridad_otro: "", calle: "Calle Uno" },
+    { fecha: "2026-12-27T01:40:00Z", conoce: "Solo de vista", desempeno: "2", limpieza: "Malo", continuidad: "No, prefiero que se elija a una nueva persona o comité", prioridad_otro: "Estacionamiento", calle: "Manzana 3" }
   ]};
 }
 
@@ -98,7 +111,19 @@ function pintar(r) {
     }
     $("datos").append(t);
   }
+  const resp = r.respuestas || [];
+  ultimas = resp;
+  if (resp.length) {
+    $("datos").append(el("h2", { className: "grande", textContent: "Respuestas de los vecinos" }),
+      el("p", { className: "nota", textContent: "Cada respuesta tal como se envió, sin nombre. La más reciente aparece primero; presione una para abrirla." }));
+    resp.map((x, i) => [x, i + 1]).reverse().forEach(([x, n]) => {
+      const dl = el("dl");
+      for (const c of r.campos) if (x[c.id]) dl.append(el("dt", { textContent: c.titulo }), el("dd", { textContent: x[c.id] }));
+      $("datos").append(el("details", {}, el("summary", {}, "Respuesta " + n + " ", el("span", { textContent: "· " + fecha(x.fecha) })), dl));
+    });
+  }
   $("descargar").hidden = false;
+  $("descargarJson").hidden = !resp.length;
 }
 
 function avisar(texto) {
@@ -111,7 +136,7 @@ async function cargar() {
   if (DEMO) return pintar(ejemplo());
   if (!URL_RESPUESTAS) {
     $("estado").textContent = "";
-    return avisar("La encuesta aún no está conectada a la hoja de respuestas, así que todavía no hay resultados que mostrar.");
+    return avisar("La encuesta aún no está conectada al archivo de respuestas, así que todavía no hay resultados que mostrar.");
   }
   $("actualizar").disabled = true;
   try {
@@ -131,10 +156,15 @@ $("descargar").addEventListener("click", () => {
   const html = '<!DOCTYPE html>\n<html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
     document.title + "</title><style>" + document.querySelector("style").textContent + "</style></head><body><main>" +
     $("informe").innerHTML + "</main></body></html>";
-  const a = el("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: "resultados-encuesta-" + new Date().toLocaleDateString("sv") + ".html" });
+  bajar(html, "text/html", "resultados-encuesta-" + new Date().toLocaleDateString("sv") + ".html");
+});
+function bajar(contenido, tipo, nombre) {
+  const a = el("a", { href: URL.createObjectURL(new Blob([contenido], { type: tipo })), download: nombre });
   a.click();
   URL.revokeObjectURL(a.href);
-});
+}
+$("descargarJson").addEventListener("click", () =>
+  bajar(JSON.stringify(ultimas, null, 1), "application/json", "respuestas-encuesta-" + new Date().toLocaleDateString("sv") + ".json"));
 $("actualizar").addEventListener("click", cargar);
 cargar();
 </script>
