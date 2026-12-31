@@ -28,6 +28,7 @@ const RUTA = "respuestas.cifrado.json";
 const CLAVE_TEMPORAL = "123456789";
 const CORREO_RECUPERACION = "";
 const CAMPOS = [
+  { id: "sabia", titulo: "¿Sabía de la elección cada 3 años y de los 9 años en el cargo?", ops: ["Sí, lo sabía", "Sabía una de las dos cosas", "No, no lo sabía"] },
   { id: "conoce", titulo: "¿Conoce al comisionado?", ops: ["Sí", "No", "Solo de vista"] },
   { id: "desempeno", titulo: "Desempeño general (1 a 5)", ops: ["1", "2", "3", "4", "5"] },
   { id: "informo", titulo: "¿Informó con claridad el uso del dinero?", ops: ["Sí", "Parcialmente", "No"] },

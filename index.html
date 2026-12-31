@@ -51,7 +51,8 @@ button.sec{background:transparent;color:var(--acento)}
 
 <form id="encuesta" novalidate>
   <h1>Encuesta vecinal sobre el comisionado de la colonia La Habana</h1>
-  <p>Queremos conocer su opinión sobre la gestión del comisionado de la feria y si debe continuar en el cargo.</p>
+  <p>Vecina, vecino: el cargo de comisionado de la feria debe renovarse cada 3 años mediante elección. El comisionado actual lleva 9 años en el puesto, es decir, tres periodos sin que se haya convocado a elegir.</p>
+  <p>Queremos conocer su opinión sobre su gestión y sobre si debe continuar. Contestar toma unos 3 minutos.</p>
   <p class="nota">Es anónima: no pedimos nombre ni número de casa, salvo que usted pida que le contactemos. Solo el personal autorizado puede consultar las respuestas. Todas las preguntas son obligatorias.</p>
   <div id="preguntas"></div>
   <button id="enviar" type="submit">Enviar respuestas</button>
@@ -69,6 +70,9 @@ button.sec{background:transparent;color:var(--acento)}
 <script>
 
 const SECCIONES = [
+  { titulo: "Para empezar", preguntas: [
+    { id: "sabia", texto: "¿Sabía usted que el comisionado debe elegirse cada 3 años y que el actual lleva 9 años en el cargo?", ops: ["Sí, lo sabía", "Sabía una de las dos cosas", "No, no lo sabía"] }
+  ]},
   { titulo: "Identificación y percepción general", preguntas: [
     { id: "conoce", texto: "¿Conoce al actual comisionado de la feria de la colonia?", ops: ["Sí", "No", "Solo de vista"] },
     { id: "desempeno", texto: "¿Cómo califica en general su desempeño durante la última edición de la feria?", ops: ["1", "2", "3", "4", "5"], clase: "escala", extremos: ["1 = Muy malo", "5 = Excelente"] }
