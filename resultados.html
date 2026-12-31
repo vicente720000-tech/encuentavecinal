@@ -4,70 +4,116 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resultados: Encuesta vecinal sobre el comisionado de la colonia La Habana</title>
-<meta name="description" content="Resultados acumulados de la encuesta vecinal sobre la gestión del comisionado de la feria.">
+<meta name="description" content="Resultados acumulados de la encuesta vecinal sobre la gestión del comisionado de la colonia La Habana.">
 <style>
-:root{--fondo:#fbf7f0;--papel:#fff;--tinta:#2a2033;--suave:#665b70;--linea:#d9cfdd;--acento:#8a1c5b;--acento-claro:#f9eaf2;--error:#a32115}
+:root{--fondo:#f4eee6;--papel:#fff;--tinta:#2a2033;--suave:#6c6175;--linea:#e4dbe3;--acento:#8a1c5b;--acento-claro:#f7e8f1;--ok:#0b7f5f;--ok-claro:#e3f4ec;--error:#a32115;--error-claro:#fbe8e6;--sombra:0 1px 2px rgba(42,32,51,.05),0 6px 20px rgba(42,32,51,.06)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--fondo);color:var(--tinta);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:680px;margin:0 auto;padding:32px 18px 64px}
-h1{font-size:clamp(1.8rem,7vw,2.6rem);line-height:1.1;margin:0 0 12px;letter-spacing:-.02em;text-wrap:balance}
-h2{font-size:1.1rem;line-height:1.3;margin:0 0 12px}
+.picado{display:block;width:100%;height:40px}
+main{max-width:760px;margin:0 auto;padding:28px 18px 72px}
+h1{font-size:clamp(1.6rem,6vw,2.3rem);line-height:1.12;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.eyebrow{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acento);background:var(--acento-claro);padding:4px 10px;border-radius:999px;margin-bottom:14px}
 p{margin:0 0 12px}
 a{color:var(--acento)}
 .nota{color:var(--suave);font-size:.95rem}
-.total{display:flex;align-items:baseline;gap:10px;margin:20px 0 8px}
-.total b{font-size:2.6rem;line-height:1;color:var(--acento);font-variant-numeric:tabular-nums}
-.tarjeta{background:var(--papel);border:1.5px solid var(--linea);border-radius:10px;padding:16px;margin-top:16px}
-.fila{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin-top:10px}
-.fila .num{font-variant-numeric:tabular-nums;color:var(--suave);white-space:nowrap}
-.barra{grid-column:1/-1;height:10px;background:var(--acento-claro);border-radius:5px;overflow:hidden}
-.barra i{display:block;height:100%;background:var(--acento);border-radius:5px}
-.promedio{margin:12px 0 0;font-weight:650}
-ul{margin:0;padding-left:20px}
-li{margin-top:6px;overflow-wrap:anywhere}
-h2.grande{font-size:1.3rem;color:var(--acento);margin:44px 0 4px}
-details{background:var(--papel);border:1.5px solid var(--linea);border-radius:10px;margin-top:8px}
-summary{padding:12px 16px;cursor:pointer;font-weight:650}
-summary span{font-weight:400;color:var(--suave)}
-summary:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
-dl{margin:0;padding:0 16px 14px}
-dt{color:var(--suave);font-size:.9rem;margin-top:10px}
-dd{margin:0;overflow-wrap:anywhere}
-.acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-button{font:inherit;font-weight:650;min-height:50px;padding:10px 22px;border-radius:10px;border:1.5px solid var(--acento);background:var(--acento);color:#fff;cursor:pointer}
-button.sec{background:transparent;color:var(--acento)}
-button.peligro{background:transparent;color:var(--error);border-color:var(--error)}
-details button{margin:0 16px 16px;min-height:44px;padding:8px 16px}
+#estado{margin:10px 0 0}
+
+/* Resumen de cifras clave */
+.resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:22px 0 10px}
+.tile{background:var(--papel);border:1px solid var(--linea);border-radius:16px;padding:16px 18px;box-shadow:var(--sombra)}
+.tile b{display:block;font-size:2.1rem;line-height:1;color:var(--acento);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tile span{display:block;margin-top:8px;color:var(--suave);font-size:.9rem;line-height:1.3}
+.tile.fuerte{background:var(--acento);border-color:var(--acento)}
+.tile.fuerte b,.tile.fuerte span{color:#fff}
+.tile.fuerte span{opacity:.9}
+
+/* Tarjetas de preguntas */
+.tarjeta{background:var(--papel);border:1px solid var(--linea);border-radius:16px;padding:18px 18px 20px;margin-top:16px;box-shadow:var(--sombra)}
+.tarjeta h2{font-size:1.08rem;line-height:1.3;margin:0 0 4px}
+.tarjeta .sub{color:var(--suave);font-size:.85rem;margin:0 0 14px}
+.fila{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 12px;margin-top:14px}
+.fila:first-of-type{margin-top:4px}
+.fila .opt{font-weight:500}
+.fila.lider .opt{font-weight:700}
+.fila .num{font-variant-numeric:tabular-nums;color:var(--suave);white-space:nowrap;font-size:.95rem}
+.barra{grid-column:1/-1;height:12px;background:var(--acento-claro);border-radius:999px;overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;background:var(--acento);opacity:.5;border-radius:999px;transition:width .5s ease}
+.fila.lider .barra i{opacity:1}
+.promedio{display:flex;align-items:baseline;gap:8px;margin:18px 0 0;padding-top:14px;border-top:1px solid var(--linea)}
+.promedio b{font-size:1.5rem;color:var(--acento);font-variant-numeric:tabular-nums}
+.promedio span{color:var(--suave);font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{background:var(--acento-claro);color:var(--acento);border-radius:999px;padding:6px 13px;font-size:.95rem}
+.vacio{color:var(--suave);font-size:.95rem;margin:4px 0 0}
+
+/* Respuestas individuales */
+h2.grande{font-size:1.35rem;color:var(--tinta);margin:40px 0 4px;letter-spacing:-.01em}
+details{background:var(--papel);border:1px solid var(--linea);border-radius:14px;margin-top:10px;box-shadow:var(--sombra);overflow:hidden}
+summary{list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 16px;cursor:pointer;font-weight:650}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"▾";margin-left:auto;color:var(--suave);transition:transform .2s}
+details[open] summary::after{transform:rotate(180deg)}
+summary .cuando{font-weight:400;color:var(--suave);font-size:.9rem}
+.tag{font-size:.78rem;font-weight:700;padding:3px 9px;border-radius:999px}
+.tag.si{background:var(--ok-claro);color:var(--ok)}
+.tag.no{background:var(--error-claro);color:var(--error)}
+.tag.neutro{background:var(--acento-claro);color:var(--acento)}
+dl{margin:0;padding:0 16px 16px;border-top:1px solid var(--linea)}
+dt{color:var(--suave);font-size:.82rem;margin-top:12px;text-transform:uppercase;letter-spacing:.03em}
+dd{margin:2px 0 0;overflow-wrap:anywhere}
+
+/* Acciones y formularios */
+.acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+button{font:inherit;font-weight:650;min-height:50px;padding:12px 22px;border-radius:12px;border:1.5px solid var(--acento);background:var(--acento);color:#fff;cursor:pointer}
+button.sec{background:var(--papel);color:var(--acento)}
+button.peligro{background:var(--papel);color:var(--error);border-color:var(--error)}
+details .peligro{margin:0 16px 16px;min-height:44px;padding:9px 16px}
 button:disabled{opacity:.6;cursor:wait}
-input[type=password],input[type=text]{width:100%;min-height:50px;padding:10px 14px;font:inherit;color:inherit;background:var(--papel);border:1.5px solid var(--linea);border-radius:10px}
-label{display:block;font-weight:650;margin:20px 0 8px}
-#acceso button,#cambio button{margin-top:14px}
-button.liga{border:0;background:none;color:var(--acento);min-height:44px;padding:0;text-decoration:underline;font-weight:400}
-#ok{background:#e3f4e8;color:#14532d;padding:12px 14px;border-radius:10px;margin:16px 0}
-input:focus-visible,button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
-#aviso{background:#fff3cd;color:#4d3800;padding:12px 14px;border-radius:10px;margin:16px 0}
+button:hover{filter:brightness(.97)}
+button.liga{border:0;background:none;color:var(--acento);min-height:44px;padding:0;text-decoration:underline;font-weight:500}
+.panel{background:var(--papel);border:1px solid var(--linea);border-radius:16px;padding:22px;box-shadow:var(--sombra);margin-top:24px}
+.panel h2{margin-top:0}
+input[type=password],input[type=text]{width:100%;min-height:50px;padding:12px 14px;font:inherit;color:inherit;background:var(--fondo);border:1.5px solid var(--linea);border-radius:12px}
+label{display:block;font-weight:650;margin:18px 0 8px}
+#acceso button,#cambio button{margin-top:16px}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+#aviso{background:#fff3cd;color:#4d3800;padding:12px 14px;border-radius:12px;margin:16px 0}
+#ok{background:var(--ok-claro);color:#0a5c45;padding:12px 14px;border-radius:12px;margin:16px 0}
+.pie{margin-top:28px}
 [hidden]{display:none!important}
+@media print{body{background:#fff}.picado,.acciones,.pie{display:none}.tarjeta,.tile,details{box-shadow:none}}
 </style>
 </head>
 <body>
+<svg class="picado" aria-hidden="true"><defs><pattern id="p" width="168" height="40" patternUnits="userSpaceOnUse">
+<path d="M0 2H168" stroke="#2a2033" stroke-width="2"/>
+<g fill-rule="evenodd"><path fill="#c2307f" d="M3 3h50v28l-8.3 7-8.4-7-8.3 7-8.4-7-8.3 7-8.3-7zM28 10l8 7-8 7-8-7zM11 13a3 3 0 1 0 .1 0zM45 13a3 3 0 1 0 .1 0z"/>
+<path fill="#e08a00" d="M59 3h50v28l-8.3 7-8.4-7-8.3 7-8.4-7-8.3 7-8.3-7zM84 10l8 7-8 7-8-7zM67 13a3 3 0 1 0 .1 0zM101 13a3 3 0 1 0 .1 0z"/>
+<path fill="#0b7f79" d="M115 3h50v28l-8.3 7-8.4-7-8.3 7-8.4-7-8.3 7-8.3-7zM140 10l8 7-8 7-8-7zM123 13a3 3 0 1 0 .1 0zM157 13a3 3 0 1 0 .1 0z"/></g>
+</pattern></defs><rect width="100%" height="40" fill="url(#p)"/></svg>
+
 <main>
 <div id="informe">
-  <h1>Resultados de la encuesta vecinal sobre el comisionado de la colonia La Habana</h1>
+  <span class="eyebrow">Panel de resultados</span>
+  <h1>Encuesta vecinal sobre el comisionado de la colonia La Habana</h1>
   <p class="nota" id="estado"></p>
   <div id="aviso" role="alert" hidden></div>
   <div id="ok" role="status" hidden></div>
   <div id="datos"></div>
 </div>
-<form id="acceso" hidden>
-  <p>Solo el personal autorizado puede consultar las respuestas.</p>
+
+<form id="acceso" class="panel" hidden>
+  <h2>Acceso al panel</h2>
+  <p class="nota">Solo el personal autorizado puede consultar las respuestas.</p>
   <label for="clave">Contraseña</label>
   <input type="password" id="clave" autocomplete="current-password" required>
   <button id="entrar" type="submit">Entrar</button>
-  <p><button class="liga" id="irCambio" type="button">Cambiar contraseña</button></p>
+  <p style="margin:14px 0 0"><button class="liga" id="irCambio" type="button">Cambiar contraseña</button></p>
 </form>
-<form id="cambio" hidden>
-  <h2 class="grande" style="margin-top:8px">Cambiar contraseña</h2>
-  <p>Enviaremos un código de 6 dígitos al correo de recuperación registrado. Es válido 15 minutos.</p>
+
+<form id="cambio" class="panel" hidden>
+  <h2>Cambiar contraseña</h2>
+  <p class="nota">Enviaremos un código de 6 dígitos al correo de recuperación registrado. Es válido 15 minutos.</p>
   <button id="pedir" class="sec" type="button">Enviar código al correo</button>
   <label for="codigo">Código recibido</label>
   <input type="text" id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
@@ -76,15 +122,16 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--acento);outline
   <label for="nueva2">Repita la contraseña nueva</label>
   <input type="password" id="nueva2" autocomplete="new-password" minlength="8" required>
   <button id="guardar" type="submit">Guardar contraseña nueva</button>
-  <p><button class="liga" id="volver" type="button">Volver a iniciar sesión</button></p>
+  <p style="margin:14px 0 0"><button class="liga" id="volver" type="button">Volver a iniciar sesión</button></p>
 </form>
+
 <div class="acciones">
   <button id="actualizar" type="button" hidden>Actualizar</button>
-  <button id="descargar" class="sec" type="button" hidden>Guardar resultados como archivo HTML</button>
+  <button id="descargar" class="sec" type="button" hidden>Guardar como archivo HTML</button>
   <button id="descargarJson" class="sec" type="button" hidden>Descargar respuestas en JSON</button>
   <button id="borrarTodo" class="peligro" type="button" hidden>Eliminar todas las respuestas</button>
 </div>
-<p class="nota" style="margin-top:24px"><a href="./">Ir a la encuesta</a></p>
+<p class="nota pie"><a href="./">Ir a la encuesta</a></p>
 </main>
 
 <script src="config.js"></script>
@@ -104,6 +151,7 @@ const pct = (n, t) => t ? (100 * n / t).toFixed(1) + "%" : "0%";
 function ejemplo() {
   const c = (id, titulo, ops, conteos) => ({ id, titulo, ops, conteos });
   return { ok: true, total: 40, actualizado: new Date().toISOString(), campos: [
+    c("sabia", "¿Sabía de la elección cada 3 años y de los 9 años en el cargo?", ["Sí, lo sabía", "Sabía una de las dos cosas", "No, no lo sabía"], [7, 10, 23]),
     c("conoce", "¿Conoce al comisionado?", ["Sí", "No", "Solo de vista"], [22, 6, 12]),
     Object.assign(c("desempeno", "Desempeño general (1 a 5)", ["1", "2", "3", "4", "5"], [5, 9, 12, 10, 4]), { promedio: 2.975 }),
     c("atencion", "¿Atendió quejas o sugerencias?", ["Sí", "A veces", "No", "No hubo acercamiento"], [6, 11, 15, 8]),
@@ -112,35 +160,89 @@ function ejemplo() {
     { id: "prioridad_otro", titulo: "Otro aspecto (texto)", textos: [{ texto: "Estacionamiento", n: 2 }] },
     { id: "calle", titulo: "Calle", textos: [{ texto: "Calle Uno", n: 18 }, { texto: "Calle Dos", n: 14 }, { texto: "Calle Tres", n: 8 }] }
   ], respuestas: [
-    { fecha: "2026-12-26T18:05:00Z", conoce: "Sí", desempeno: "3", atencion: "A veces", continuidad: "Sí, que continúe", prioridad_otro: "", calle: "Calle Uno" },
-    { fecha: "2026-12-27T01:40:00Z", conoce: "Solo de vista", desempeno: "2", atencion: "No", continuidad: "No, prefiero que se elija a una nueva persona o comité", firma: "Sí", prioridad_otro: "Estacionamiento", calle: "Calle Tres" }
+    { fecha: "2026-12-26T18:05:00Z", sabia: "No, no lo sabía", conoce: "Sí", desempeno: "3", atencion: "A veces", continuidad: "Sí, que continúe", prioridad_otro: "", calle: "Calle Uno" },
+    { fecha: "2026-12-27T01:40:00Z", sabia: "Sí, lo sabía", conoce: "Solo de vista", desempeno: "2", atencion: "No", continuidad: "No, prefiero que se elija a una nueva persona o comité", firma: "Sí", prioridad_otro: "Estacionamiento", calle: "Calle Tres" }
   ]};
+}
+
+// Busca un campo de opciones y, dentro, una opción cuyo texto empiece con el prefijo dado.
+function busca(r, id, prefijo) {
+  const c = r.campos.find(x => x.id === id);
+  if (!c || !c.ops) return null;
+  const i = c.ops.findIndex(o => o.startsWith(prefijo));
+  if (i < 0) return null;
+  const suma = c.conteos.reduce((a, b) => a + b, 0);
+  return { n: c.conteos[i], suma };
+}
+
+// Tarjetas con las cifras más importantes, al inicio del informe.
+function resumen(r) {
+  const tiles = [{ valor: r.total, etiqueta: r.total === 1 ? "respuesta recibida" : "respuestas recibidas", fuerte: true }];
+  const si = busca(r, "continuidad", "Sí, que continúe");
+  const no = busca(r, "continuidad", "No, prefiero");
+  if (si && si.suma) tiles.push({ valor: pct(si.n, si.suma), etiqueta: "quiere que continúe" });
+  if (no && no.suma) tiles.push({ valor: pct(no.n, no.suma), etiqueta: "pide una nueva persona o comité" });
+  const des = r.campos.find(x => x.id === "desempeno");
+  if (des && des.promedio != null) tiles.push({ valor: des.promedio.toFixed(1), etiqueta: "desempeño promedio (de 5)" });
+  const firma = busca(r, "firma", "Sí");
+  if (firma && firma.n) tiles.push({ valor: firma.n, etiqueta: "quieren firmar la destitución" });
+  const cont = el("div", { className: "resumen" });
+  for (const t of tiles)
+    cont.append(el("div", { className: "tile" + (t.fuerte ? " fuerte" : "") },
+      el("b", { textContent: t.valor }), el("span", { textContent: t.etiqueta })));
+  return cont;
+}
+
+function tarjetaOpciones(c) {
+  const suma = c.conteos.reduce((a, b) => a + b, 0);
+  const max = Math.max(0, ...c.conteos);
+  const t = el("section", { className: "tarjeta" }, el("h2", { textContent: c.titulo }),
+    el("p", { className: "sub", textContent: suma === 1 ? "1 respuesta" : suma + " respuestas" }));
+  c.ops.forEach((o, i) => {
+    const n = c.conteos[i], p = pct(n, suma), lider = n === max && n > 0;
+    const barra = el("div", { className: "barra" });
+    const fill = el("i");
+    fill.style.width = suma ? (100 * n / suma).toFixed(1) + "%" : "0%";
+    barra.append(fill);
+    barra.setAttribute("role", "img");
+    barra.setAttribute("aria-label", o + ": " + n + " (" + p + ")");
+    t.append(el("div", { className: "fila" + (lider ? " lider" : "") },
+      el("span", { className: "opt", textContent: o }),
+      el("span", { className: "num", textContent: n + " · " + p }),
+      barra));
+  });
+  if (c.promedio != null)
+    t.append(el("div", { className: "promedio" }, el("b", { textContent: c.promedio.toFixed(2) }), el("span", { textContent: "promedio de 5" })));
+  return t;
+}
+
+function tarjetaTexto(c) {
+  const t = el("section", { className: "tarjeta" }, el("h2", { textContent: c.titulo }));
+  if (!c.textos.length) {
+    t.append(el("p", { className: "vacio", textContent: "Sin respuestas." }));
+  } else {
+    const chips = el("div", { className: "chips" });
+    c.textos.forEach(x => chips.append(el("span", { className: "chip", textContent: x.texto + (x.n > 1 ? " · " + x.n : "") })));
+    t.append(chips);
+  }
+  return t;
+}
+
+// Etiqueta de color según la postura sobre la continuidad, para ojear las respuestas.
+function etiqueta(valor) {
+  if (!valor) return null;
+  if (valor.startsWith("Sí")) return { clase: "si", texto: "Que continúe" };
+  if (valor.startsWith("No, prefiero")) return { clase: "no", texto: "Nueva persona o comité" };
+  return { clase: "neutro", texto: "Indeciso" };
 }
 
 function pintar(r) {
   $("datos").replaceChildren();
   $("estado").textContent = (DEMO ? "DATOS DE EJEMPLO, no son respuestas reales. " : "") + "Actualizado: " + fecha(r.actualizado);
-  $("datos").append(el("div", { className: "total" }, el("b", { textContent: r.total }), el("span", { textContent: r.total === 1 ? "respuesta recibida" : "respuestas recibidas" })));
-  for (const c of r.campos) {
-    const t = el("section", { className: "tarjeta" }, el("h2", { textContent: c.titulo }));
-    if (c.ops) {
-      const suma = c.conteos.reduce((a, b) => a + b, 0);
-      c.ops.forEach((o, i) => {
-        const barra = el("div", { className: "barra" }, el("i"));
-        barra.firstChild.style.width = pct(c.conteos[i], suma);
-        t.append(el("div", { className: "fila" },
-          el("span", { textContent: o }),
-          el("span", { className: "num", textContent: c.conteos[i] + " · " + pct(c.conteos[i], suma) }),
-          barra));
-      });
-      if (c.promedio != null) t.append(el("p", { className: "promedio", textContent: "Promedio: " + c.promedio.toFixed(2) + " de 5" }));
-    } else if (!c.textos.length) {
-      t.append(el("p", { className: "nota", textContent: "Sin respuestas." }));
-    } else {
-      t.append(el("ul", {}, ...c.textos.map(x => el("li", { textContent: x.texto + (x.n > 1 ? " (" + x.n + ")" : "") }))));
-    }
-    $("datos").append(t);
-  }
+  $("datos").append(resumen(r));
+  for (const c of r.campos)
+    $("datos").append(c.ops ? tarjetaOpciones(c) : tarjetaTexto(c));
+
   const resp = r.respuestas || [];
   ultimas = resp;
   if (resp.length) {
@@ -149,7 +251,10 @@ function pintar(r) {
     resp.map((x, i) => [x, i + 1]).reverse().forEach(([x, n]) => {
       const dl = el("dl");
       for (const c of r.campos) if (x[c.id]) dl.append(el("dt", { textContent: c.titulo }), el("dd", { textContent: x[c.id] }));
-      const caja = el("details", {}, el("summary", {}, "Respuesta " + n + " ", el("span", { textContent: "· " + fecha(x.fecha) })), dl);
+      const sum = el("summary", { textContent: "Respuesta " + n + " " }, el("span", { className: "cuando", textContent: "· " + fecha(x.fecha) }));
+      const et = etiqueta(x.continuidad);
+      if (et) sum.append(el("span", { className: "tag " + et.clase, textContent: et.texto }));
+      const caja = el("details", {}, sum, dl);
       if (x.folio) caja.append(el("button", { type: "button", className: "peligro", textContent: "Eliminar esta respuesta", onclick: () => eliminar(x.folio, n) }));
       $("datos").append(caja);
     });
